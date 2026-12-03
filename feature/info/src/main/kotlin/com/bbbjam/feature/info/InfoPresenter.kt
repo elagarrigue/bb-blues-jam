@@ -67,8 +67,8 @@ internal class InfoPresenter(private val linkOpener: ExternalLinkOpener, private
         val SECTIONS = listOf(
             section(R.string.info_organizer_title, R.string.info_organizer_body),
             section(R.string.info_jam_title, R.string.info_jam_body),
-            section(R.string.info_hideaway_title, R.string.info_hideaway_body),
             section(R.string.info_join_title, R.string.info_join_body),
+            section(R.string.info_hideaway_title, R.string.info_hideaway_body),
         )
 
         val LINKS = listOf(

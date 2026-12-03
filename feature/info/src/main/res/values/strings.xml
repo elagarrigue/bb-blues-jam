@@ -3,13 +3,13 @@
     <string name="info_title">Bahía Blanca Blues</string>
     <string name="info_tagline">Comunidad de amantes del blues</string>
     <string name="info_organizer_title">Quién organiza</string>
-    <string name="info_organizer_body">La jam la organiza Bahía Blanca Blues, una comunidad de amantes del blues que también arma festivales, conciertos y programas de radio.</string>
-    <string name="info_jam_title">La jam</string>
-    <string name="info_jam_body">Una jam de blues en Bahía Blanca, una vez por mes. El lugar puede cambiar de una jam a otra: lo ves junto a la fecha de cada una.</string>
+    <string name="info_organizer_body">La jam la organiza Bahía Blanca Blues, una comunidad de amantes del blues que también organiza festivales, conciertos y también cuenta con un programa de radio.</string>
+    <string name="info_jam_title">La Jam</string>
+    <string name="info_jam_body">La Jam de blues en Bahía Blanca se realiza una vez por mes. El lugar puede cambiar de una jam a otra: lo ves junto a la fecha de cada una.</string>
     <string name="info_hideaway_title">Hideaway</string>
     <string name="info_hideaway_body">Hideaway es el programa de radio de Bahía Blanca Blues. Sale los martes de 20 a 22.</string>
     <string name="info_join_title">Cómo sumarte</string>
-    <string name="info_join_body">Si tocás, venite a la jam y anotate ahí: la organización te suma a un tema. No necesitás cuenta ni registrarte en la app.</string>
+    <string name="info_join_body">Si tocás, venite a la jam y anotate ahí: la organización te suma a un tema o varios. No necesitás cuenta ni registrarte en la app.</string>
     <string name="info_links_title">Redes</string>
     <string name="info_instagram_label">Instagram</string>
     <string name="info_instagram_open">Abrir Instagram</string>
