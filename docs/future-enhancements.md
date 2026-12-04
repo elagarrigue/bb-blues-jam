@@ -35,3 +35,14 @@ optional slice. The phase 2 assistant remains a later product phase, outside the
   restore this optional link only if the user brings it back.
 - **Scope if restored:** open the stored tab in the browser; no in-app tab rendering. See
   [song detail spec](specs/song-detail-screen.md).
+
+## Admin-triggered push notifications
+
+- **Status:** future-version plan requested on 4 December 2026; outside the active feature list
+  and original MVP. No implementation started.
+- **Scope:** the admin explicitly previews and confirms either Mañana es la jam or Lista publicada.
+  No scheduled reminders or sends caused by publication, edits or the assistant.
+- **Plan:** [admin-push-notifications.md](future-enhancements/admin-push-notifications.md), including
+  proposed FCM integration, server authorization, repeat protection, delivery slices and verification.
+- **Before activation:** resolve the proposed eligibility/repeat policy, date-change identity,
+  durable send records and recovery when provider acceptance is uncertain; prove Apps Script IAM.

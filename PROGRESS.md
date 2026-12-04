@@ -1,3 +1,23 @@
+## 4 December 2026 - app display name
+
+Changed the Android app_name resource from BB Blues Jam to Jam de Blues as requested. The
+application manifest already uses this resource for the launcher/system label. The splash title
+already reads JAM DE BLUES. Baseline and final CI=true ./init.sh both exited 0 with build/check
+successful, konsist/detekt/ktlint wired and Baseline OK. No device install or visual smoke.
+This label-only follow-up changes no feature status in feature_list.json. Existing work retained.
+
+## 4 December 2026 - future-version manual push notification plan
+
+Organizer requested a future-version plan for Mañana es la jam and Lista publicada, always sent
+explicitly by the admin. Saved docs/future-enhancements/admin-push-notifications.md and linked it
+from docs/future-enhancements.md. No automatic reminders, send-on-publication or assistant sends.
+The plan covers proposed opt-in/FCM integration, server authorization, preview/confirmation,
+durable duplicate protection, uncertain-send recovery, implementation slices and release checks.
+Unresolved planning defaults include repeat policy, date-change identity, durable store and the
+Apps Script sender authorization proof. No active feature entry/status changed: future work stays
+outside feature_list.json until activated. Documentation-only; no init/build/tests, deployment,
+Firebase resource creation or real sends. Original MVP scope and existing work retained.
+
 ## 3 December 2026 - finish jam button filled and full width
 
 User requested a visible background and full-width Finalizar jam action. FinishJamControl now uses

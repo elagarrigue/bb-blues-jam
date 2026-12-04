@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BB Blues Jam</string>
+    <string name="app_name">Jam de Blues</string>
     <!-- Launch screen (AppSplash), under the band logo. -->
     <string name="splash_title">JAM DE BLUES</string>
 </resources>
