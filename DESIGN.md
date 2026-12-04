@@ -107,10 +107,10 @@ rules are in `docs/build-brief.md`. Interface copy is Rioplatense Spanish using 
 
 - **Band logo** — Logo blanco BBB.png is the supplied transparent white mark. The app reuses it
   without edits as the shared header in Próxima jam and Info.
-- **Launcher icon** — app/src/main/res/drawable-nodpi/launcher_brand.png adapts the guitar and
-  checklist artwork from JAM de BLUES Guitar Checklist.png with a safe margin for Android masking.
-  Refined on 20 October 2026: no yellow enclosing ring; cream lettering and cleaner guitar/setlist
-  illustration on the indigo launcher background. Source and generation notes: docs/design/launcher/.
+- **Launcher icon** — app/src/main/res/drawable-nodpi/launcher_brand.png recreates the supplied
+  Vintage Blues Musician Icon.png: fedora, sunglasses, beard, guitar and vintage microphone.
+  Updated on 3 December 2026 with the musician palette: indigo #111318, off-white #E2E2E9
+  and muted sand #D6C4AC, without lettering or an enclosing ring. Source and generation notes: docs/design/launcher/.
   Regenerate adaptive and legacy density resources with scripts/update-launcher-icons.ps1.
 
 - **`bb-blues-jam-design-prompt.md`** — the complete design brief: screen-by-screen requirements,
@@ -135,7 +135,7 @@ copy is Rioplatense Spanish using *vos* (D-12).
 
 ## Generated Concept Images
 
-The launcher icon is a generated adaptation of the supplied guitar-and-checklist artwork. It is an
+The launcher icon is a generated adaptation of the supplied vintage blues musician artwork. It is an
 app asset, not a screen concept or a replacement for the written design direction.
 
 Stitch screens are catalogued in `docs/design/README.md`, which also fixes the file naming so a
@@ -1023,3 +1023,25 @@ Switching modes retains each selection. Clearing a musician never clears hidden 
 a remembered musician (otherwise Instrumento); explicit choices use rememberSaveable. With nobody assigned and no
 remembered name, musician mode shows Todavía no hay músicos anotados. Empty/unavailable/withheld lists show no mode row.
 This supersedes the earlier combined musician+instrument filtering behaviour.
+
+
+### Manual jam completion (3 December 2026)
+
+The principal tab keeps the earliest unfinished jam current across midnight and later dates. After
+its date the header says `Jam actual`, rather than repeating `Esta noche`. Admins get a neutral
+`Finalizar jam` filled button below the read-only status block, spanning the full content width within
+the screen margins. It uses `surfaceRaised`/`text`, `shapes.md` and the Material minimum interactive
+size; disabled colors are `surface`/`textMuted`. It is available even when the list is empty, withheld or unavailable.
+Musicians never see this action. A modal `¿Finalizar esta jam?` explains that the jam moves to
+Anteriores, its list becomes read-only and the next unfinished jam becomes current. `Cancelar`,
+Back or outside dismissal sends nothing. Confirmation sends once; while pending the button is
+disabled with `Finalizando…`. Only a matching server echo changes the archive/current projection.
+Failure shows a polite error message and leaves a new confirmed attempt available. Publication
+chips remain Borrador/Creada/Publicada; completion has no publication chip and never republishes a list.
+
+When the raw snapshot has no current or held-back jam, the admin's previous-jam rows also show
+`Marcar como actual` as a separate neutral text button below each archive card. Musicians never see
+it. Confirmation explains that the date, list and publication remain unchanged and the jam becomes
+editable again. Only one reactivation may send across all rows; the requested row says `Activando…`
+and all actions are disabled until the response. A failure remains retryable. A new current jam or
+logout removes the controls and invalidates stale confirmations. The server enforces the same rule.

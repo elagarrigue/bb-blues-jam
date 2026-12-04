@@ -60,7 +60,9 @@ private fun Jam.toEntity(sheetOrder: Int): JamEntity {
         Setlist.Withheld -> Triple(WITHHELD, null, 0)
         is Setlist.Unavailable -> Triple(UNAVAILABLE, setlist.problem.name, 0)
     }
-    return JamEntity(date.toString(), sheetOrder, startTime.toString(), venue, status.name, state, problem, dropped)
+    return JamEntity(
+        date.toString(), sheetOrder, startTime.toString(), venue, status.name, state, problem, dropped, finished,
+    )
 }
 
 /**
@@ -73,6 +75,7 @@ internal fun JamWithChildren.toDomain(): Jam = Jam(
     startTime = LocalTime.parse(jam.startTime),
     venue = jam.venue,
     status = JamStatus.valueOf(jam.status),
+    finished = jam.finished,
     setlist = when (jam.setlistState) {
         AVAILABLE -> Setlist.Available(songs.sortedBy { it.position }.map(::toJamSong), jam.droppedRows)
 

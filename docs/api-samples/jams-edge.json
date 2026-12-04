@@ -110,7 +110,8 @@
           "played": null
         }
       ],
-      "setlistError": null
+      "setlistError": null,
+      "finished": true
     },
     {
       "date": "2026-09-26",
@@ -118,7 +119,8 @@
       "venue": "La Macanuda",
       "status": "BORRADOR",
       "setlist": null,
-      "setlistError": null
+      "setlistError": null,
+      "finished": true
     },
     {
       "date": "2026-06-27",
@@ -126,7 +128,8 @@
       "venue": "La Macanuda",
       "status": "Publicada",
       "setlist": null,
-      "setlistError": null
+      "setlistError": null,
+      "finished": true
     },
     {
       "date": "2026-05-30",
@@ -137,7 +140,8 @@
       "setlistError": {
         "code": "missing_tab",
         "message": "The tab 2026-05-30 does not exist"
-      }
+      },
+      "finished": true
     },
     {
       "date": "2026-04-25",
@@ -148,7 +152,8 @@
       "setlistError": {
         "code": "missing_header",
         "message": "2026-04-25 is missing required headers: Teclados 1"
-      }
+      },
+      "finished": true
     },
     {
       "date": "2026-03-28",
@@ -159,7 +164,8 @@
       "setlistError": {
         "code": "duplicate_date",
         "message": "Jams has the fecha 2026-03-28 on more than one row"
-      }
+      },
+      "finished": true
     },
     {
       "date": "2026-03-28",
@@ -167,7 +173,8 @@
       "venue": "Otro bar",
       "status": "BORRADOR",
       "setlist": null,
-      "setlistError": null
+      "setlistError": null,
+      "finished": true
     },
     {
       "date": "Config",
@@ -178,7 +185,8 @@
       "setlistError": {
         "code": "invalid_date",
         "message": "fecha is not a YYYY-MM-DD date, so no tab is read"
-      }
+      },
+      "finished": false
     },
     {
       "date": "2026-02-28",
@@ -221,7 +229,8 @@
           "played": null
         }
       ],
-      "setlistError": null
+      "setlistError": null,
+      "finished": true
     }
   ]
 }

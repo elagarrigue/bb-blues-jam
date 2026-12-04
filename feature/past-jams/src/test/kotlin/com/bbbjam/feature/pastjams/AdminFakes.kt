@@ -24,6 +24,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Records every status change and dismissal; [changes] is what `observeJamStatusChanges` emits. */
 class FakeJamStatusRepository : SetlistJamStatusRepository {
+    val restores = mutableListOf<LocalDate>()
+    var restoreOutcome: com.bbbjam.core.data.admin.WriteOutcome = com.bbbjam.core.data.admin.WriteOutcome.Done
+
+    override suspend fun restoreJam(jamDate: LocalDate): com.bbbjam.core.data.admin.WriteOutcome {
+        restores += jamDate
+        hold?.await()
+        return restoreOutcome
+    }
+
+    override suspend fun finishJam(jamDate: java.time.LocalDate): com.bbbjam.core.data.admin.WriteOutcome =
+        com.bbbjam.core.data.admin.WriteOutcome.Done
+
     val changes = MutableStateFlow<List<JamStatusChange>>(emptyList())
     val calls = mutableListOf<Pair<LocalDate, JamStatus>>()
     val dismissed = mutableListOf<Long>()

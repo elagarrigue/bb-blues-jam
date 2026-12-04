@@ -105,7 +105,18 @@ internal class PastJamsPresenter(
         val title = UiText.res(if (isAdmin) R.string.past_jams_title_admin else R.string.past_jams_title)
         val model = snapshot?.toUiModel(now, onRetry, onOpenJam, admin)
             ?: PastJamsUiModel.Loading(title, UiText.res(R.string.past_jams_loading))
-        return model.withPullRefresh(pullRefresh)
+        val reactivation = com.bbbjam.feature.pastjams.restore.rememberJamReactivation(
+            isAdmin,
+            snapshot,
+            writes.statuses,
+            jams,
+        )
+        val decorated = if (model is PastJamsUiModel.Jams) {
+            model.copy(rows = model.rows.map { it.copy(reactivation = reactivation?.invoke(it.date)) })
+        } else {
+            model
+        }
+        return decorated.withPullRefresh(pullRefresh)
     }
 }
 

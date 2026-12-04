@@ -24,6 +24,7 @@ internal data class JamEntity(
     @ColumnInfo(name = "setlist_state") val setlistState: String,
     @ColumnInfo(name = "setlist_problem") val setlistProblem: String?,
     @ColumnInfo(name = "dropped_rows") val droppedRows: Int,
+    @ColumnInfo(defaultValue = "0") val finished: Boolean = false,
 )
 
 /**

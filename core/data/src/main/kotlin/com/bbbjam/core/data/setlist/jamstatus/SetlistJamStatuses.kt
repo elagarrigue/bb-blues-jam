@@ -34,6 +34,23 @@ internal class SetlistJamStatuses(
 
     override fun observeJamStatusChanges(): Flow<List<JamStatusChange>> = entries.observe()
 
+    override suspend fun finishJam(jamDate: LocalDate): WriteOutcome = queue.enqueue(scope) {
+        QueuedWrite.Send { complete(jamDate, true) }
+    }
+
+    override suspend fun restoreJam(jamDate: LocalDate): WriteOutcome = queue.enqueue(scope) {
+        QueuedWrite.Send { complete(jamDate, false) }
+    }
+
+    private suspend fun complete(jamDate: LocalDate, finished: Boolean): WriteOutcome {
+        val action = if (finished) "finishJam" else "restoreJam"
+        val answer = writer.send(action, mapOf("date" to JsonPrimitive(jamDate.toString())))
+        return when (answer) {
+            is AdminAnswer.Refused -> answer.outcome
+            is AdminAnswer.Ok -> confirmCompletion(answer, jamDate, finished, setlistDao, failureLog)
+        }
+    }
+
     /** Runs in [scope] from the first instruction, so the caller's cancellation never cancels it. */
     override suspend fun setJamStatus(jamDate: LocalDate, status: JamStatus): SetJamStatusOutcome =
         queue.enqueue(scope) { id ->
@@ -128,4 +145,26 @@ internal class SetlistJamStatuses(
         const val STATUS = "status"
         const val CHANGED = "changed"
     }
+}
+
+private suspend fun confirmCompletion(
+    answer: AdminAnswer.Ok,
+    jamDate: LocalDate,
+    finished: Boolean,
+    setlistDao: SetlistDao,
+    failureLog: WriteFailureLog,
+): WriteOutcome {
+    val body = answer.body
+    if (
+        (body["date"] as? JsonPrimitive)?.contentOrNull != jamDate.toString() ||
+        (body["finished"] as? JsonPrimitive)?.booleanOrNull != finished
+    ) {
+        return WriteOutcome.Unavailable
+    }
+    try {
+        setlistDao.updateCompletion(jamDate.toString(), finished)
+    } catch (error: SQLException) {
+        failureLog.write("Jam completion cache mirror failed: ${error.javaClass.simpleName}")
+    }
+    return WriteOutcome.Done
 }

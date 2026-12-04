@@ -1536,3 +1536,20 @@ Pedido del usuario: agregar a Otros desde un pop-up (Nombre, Instrumento, Agrega
 8. Cargar el repertorio real con tempo, etiquetas y dificultad, en paralelo con el desarrollo
 9. Cerrar la lista de mutaciones del contrato de acciones antes de `action-contract-registry` (D-13)
 10. Opcional, de la semana 1: prototipo del camino crítico en Google AI Studio
+
+
+### D-33 — La jam termina cuando el admin la finaliza, no a medianoche
+
+Pedido y migraci?n confirmados por el organizador el 3 de diciembre de 2026. La jam puede seguir
+hasta tarde: pasar de día no la archiva ni impide editarla. Se agrega una marca de finalización
+independiente de BORRADOR/CREADA/PUBLICADA, y la acción de repositorio `finishJam`, autorizada y
+validada en Apps Script. El admin confirma `Finalizar jam` en el tab principal; recién con respuesta
+confirmada pasa a Anteriores y la siguiente queda actual. Enmienda el archivo implícito por fecha
+asociado a D-04/D-26, sin cambiar la visibilidad de la lista ni permitir editar el historial.
+Todas las jams anteriores al 3 de diciembre quedan finalizadas. La del 6 de diciembre sigue actual
+hasta el cierre explícito; la migración usa ese corte fijo, nunca la fecha de un futuro arranque.
+
+Ampliación pedida por el organizador: si no hay otra actual, el admin puede reactivar una jam pasada
+con `Marcar como actual`. Es una reversión explícita de la marca de cierre, no una edición de la
+fecha ni de la lista histórica. El servidor comprueba bajo lock que no haya ninguna otra sin
+finalizar, incluso en Borrador. La jam reactivada vuelve a ser editable y conserva su publicación.

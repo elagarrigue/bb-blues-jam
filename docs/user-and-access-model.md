@@ -38,6 +38,8 @@ granularity.
 | Add or remove an extra participant under `Otros` | no | yes |
 | Reorder songs | no | yes |
 | Publish a setlist | no | yes |
+| Finish the current jam and move it to the archive | no | yes, after confirmation |
+| Reactivate a finished jam when no other current jam exists | no | yes, after confirmation |
 
 The musician column is entirely "no" for mutation. That is the whole access model: read for
 everyone, write for the passphrase holder.

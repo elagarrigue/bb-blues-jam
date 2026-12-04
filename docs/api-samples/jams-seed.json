@@ -39,7 +39,6 @@
             "keyboards": null
           },
           "extraParticipants": null,
-
           "played": null
         },
         {
@@ -74,7 +73,6 @@
             "keyboards": null
           },
           "extraParticipants": null,
-
           "played": null
         },
         {
@@ -109,7 +107,6 @@
             "keyboards": null
           },
           "extraParticipants": null,
-
           "played": null
         },
         {
@@ -144,7 +141,6 @@
             "keyboards": null
           },
           "extraParticipants": null,
-
           "played": null
         },
         {
@@ -179,7 +175,6 @@
             "keyboards": null
           },
           "extraParticipants": null,
-
           "played": null
         },
         {
@@ -214,7 +209,6 @@
             "keyboards": null
           },
           "extraParticipants": null,
-
           "played": null
         },
         {
@@ -249,7 +243,6 @@
             "keyboards": null
           },
           "extraParticipants": null,
-
           "played": null
         },
         {
@@ -284,7 +277,6 @@
             "keyboards": null
           },
           "extraParticipants": null,
-
           "played": null
         },
         {
@@ -319,7 +311,6 @@
             "keyboards": null
           },
           "extraParticipants": null,
-
           "played": null
         },
         {
@@ -354,7 +345,6 @@
             "keyboards": null
           },
           "extraParticipants": null,
-
           "played": null
         },
         {
@@ -389,7 +379,6 @@
             "keyboards": null
           },
           "extraParticipants": null,
-
           "played": null
         },
         {
@@ -424,7 +413,6 @@
             "keyboards": null
           },
           "extraParticipants": null,
-
           "played": null
         },
         {
@@ -459,11 +447,11 @@
             "keyboards": null
           },
           "extraParticipants": null,
-
           "played": null
         }
       ],
-      "setlistError": null
+      "setlistError": null,
+      "finished": true
     }
   ]
 }

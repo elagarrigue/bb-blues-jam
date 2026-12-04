@@ -63,6 +63,7 @@ internal sealed interface NextJamUiModel : UiModel {
         val staleness: StalenessNoticeUiModel?,
         val admin: NextJamAdminUiModel? = null,
         override val pullRefresh: PullRefreshUiModel = PullRefreshUiModel.IDLE,
+        val completion: com.bbbjam.feature.nextjam.finish.FinishJamUiModel? = null,
     ) : NextJamUiModel
 }
 

@@ -15,6 +15,7 @@ data class Jam(
     val venue: String,
     val status: JamStatus,
     val setlist: Setlist,
+    val finished: Boolean = false,
 ) {
     init {
         require(!(status == JamStatus.PUBLISHED && setlist == Setlist.Withheld)) {
@@ -22,11 +23,8 @@ data class Jam(
         }
     }
 
-    /**
-     * True when the jam's date is before [today]; on its own date a jam is not historical. The
-     * caller owns the clock and the time zone.
-     */
-    fun isHistorical(today: LocalDate): Boolean = date.isBefore(today)
+    /** Completion is explicit and independent of the jam date or the device clock. */
+    fun isHistorical(): Boolean = finished
 
     /** False only for a [JamStatus.DRAFT] jam, which does not exist for musicians (D-26). */
     val isVisibleToMusicians: Boolean

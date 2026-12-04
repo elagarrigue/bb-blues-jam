@@ -65,7 +65,7 @@ class DefaultJamsRepositoryTest {
     private val dao = FailingJamsDao(database.jamsDao())
     private val clock = MutableClock(JULY_20)
     private val calendar = JamCalendar(clock, JamCalendar.BUENOS_AIRES)
-    private val transport = FakeTransport(TransportResult.Body(Fixtures.sample("jams-seed.json")))
+    private val transport = FakeTransport(TransportResult.Body(scheduledSeed()))
     private val post = FakePost(adminBody())
 
     /** One store per test: DataStore allows a single active instance per file. */
@@ -97,7 +97,10 @@ class DefaultJamsRepositoryTest {
     @Test
     fun `a refresh against the script before the three-slot layout still succeeds, with the default columns`() =
         runTest {
-            transport.result = TransportResult.Body(Fixtures.legacySampleBody("jams-seed.json"))
+            transport.result =
+                TransportResult.Body(
+                    Fixtures.legacySampleBody("jams-seed.json").replace("\"finished\":true", "\"finished\":false"),
+                )
             val repository = repository()
 
             val outcome = repository.refresh()
@@ -115,7 +118,9 @@ class DefaultJamsRepositoryTest {
     fun `a slots object without its first-column keys fails the refresh and keeps the cache`() = runTest {
         val repository = repository()
         repository.refresh()
-        val broken = Fixtures.legacySampleBody("jams-seed.json").replace("\"bass\":null,", "")
+        val broken = Fixtures.legacySampleBody(
+            "jams-seed.json",
+        ).replace("\"finished\":true", "\"finished\":false").replace("\"bass\":null,", "")
         transport.result = TransportResult.Body(broken)
 
         val outcome = repository.refresh()
@@ -144,7 +149,7 @@ class DefaultJamsRepositoryTest {
     fun `offline through OkHttp still returns the cached jams`() = runTest {
         val server = MockWebServer()
         server.start()
-        server.enqueue(MockResponse.Builder().body(Fixtures.sample("jams-seed.json")).build())
+        server.enqueue(MockResponse.Builder().body(scheduledSeed()).build())
         val url = server.url("/exec").toString()
         val repository = repository(OkHttpAppsScriptTransport(OkHttpAppsScriptTransport.client(), url))
         assertEquals(JamsRefreshOutcome.Updated(1, emptyList(), emptyList(), emptyList()), repository.refresh())
@@ -207,7 +212,10 @@ class DefaultJamsRepositoryTest {
 
     @Test
     fun `the earliest future jam is upcoming, later ones are held back, and past is newest first`() = runTest {
-        transport.result = TransportResult.Body(Fixtures.sample("jams-edge.json"))
+        transport.result =
+            TransportResult.Body(
+                Fixtures.sample("jams-edge.json").replaceFirst("\"finished\": true", "\"finished\": false"),
+            )
         clock.instant = Instant.parse("2026-08-01T15:00:00Z")
         val repository = repository()
 
@@ -226,7 +234,7 @@ class DefaultJamsRepositoryTest {
     }
 
     @Test
-    fun `a jam is upcoming through its own night in Buenos Aires and past from the next day`() = runTest {
+    fun `the current jam survives midnight until explicitly finished`() = runTest {
         val repository = repository()
         repository.refresh()
 
@@ -237,9 +245,16 @@ class DefaultJamsRepositoryTest {
 
         clock.instant = Instant.parse("2026-07-26T03:00:00Z")
         val nextDay = repository.observeJams().first()
-        assertNull(nextDay.upcoming)
-        assertEquals(listOf(LocalDate.of(2026, 7, 25)), nextDay.past.map { it.date })
-        repository.refresh()
+        assertEquals(night.upcoming, nextDay.upcoming)
+        assertTrue(nextDay.past.isEmpty())
+        clock.instant = Instant.parse("2026-08-02T15:00:00Z")
+        assertEquals(night.upcoming, repository.observeJams().first().upcoming)
+        database.setlistDao().markFinished("2026-07-25")
+        val finished = repository.observeJams().first()
+        assertNull(finished.upcoming)
+        assertEquals(listOf(LocalDate.of(2026, 7, 25)), finished.past.map { it.date })
+        database.setlistDao().updateCompletion("2026-07-25", false)
+        assertEquals(night.upcoming, repository.observeJams().first().upcoming)
     }
 
     @Test
@@ -532,7 +547,7 @@ class DefaultJamsRepositoryTest {
         post.answer = adminBody(
             jamJson("2026-11-28", "CREADA", "[${rowJson(1, "crossroads")}]"),
             jamJson("2026-12-19", "PUBLICADA", "[${rowJson(1, "crossroads")}]"),
-            jamJson("2026-07-25", "PUBLICADA", "[${rowJson(1, "crossroads")}]"),
+            jamJson("2026-07-25", "PUBLICADA", "[${rowJson(1, "crossroads")}]", finished = true),
             jamJson("2026-10-31", "BORRADOR", "[${rowJson(1, "crossroads")}]"),
         )
         clock.instant = OCTOBER_2
@@ -705,12 +720,14 @@ class DefaultJamsRepositoryTest {
 
         const val TEST_VALUE = "not-a-real-passphrase"
 
+        fun scheduledSeed() = Fixtures.sample("jams-seed.json").replace("\"finished\": true", "\"finished\": false")
+
         fun adminBody(vararg jams: String) =
             TransportResult.Body("""{"schemaVersion":1,"ok":true,"jams":[${jams.joinToString(",")}]}""")
 
-        fun jamJson(date: String, status: String, setlist: String?, error: String? = null) =
+        fun jamJson(date: String, status: String, setlist: String?, error: String? = null, finished: Boolean = false) =
             """{"date":"$date","startTime":"21:00","venue":"La Macanuda","status":"$status",""" +
-                """"setlist":${setlist ?: "null"},"setlistError":${error ?: "null"}}"""
+                """"setlist":${setlist ?: "null"},"setlistError":${error ?: "null"},"finished":$finished}"""
 
         fun rowJson(position: Int, songId: String): String {
             val slots = Fixtures.slotsJson().removeSurrounding("{", "}")

@@ -21,6 +21,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class JamsMapperTest {
+    @Test
+    fun `legacy completion uses the fixed rollout boundary while explicit values always win`() {
+        val legacyPast = jam(date = "2026-12-02")
+        val legacyCurrent = jam(date = "2026-12-06")
+        val legacyToday = jam(date = "2026-12-03")
+        val mapped = JamsMapper.map(listOf(legacyPast, legacyCurrent, legacyToday)).jams.map { it.jam }
+        assertEquals(listOf(true, false, false), mapped.map { it.finished })
+        val explicit = JamsMapper.map(listOf(legacyPast.copy(finished = false), legacyCurrent.copy(finished = true)))
+        assertEquals(listOf(false, true), explicit.jams.map { it.jam.finished })
+    }
 
     @Test
     fun `the seed sample maps to one published jam with 13 songs, seven open slots each, tab copies as titles`() {

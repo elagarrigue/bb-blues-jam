@@ -98,6 +98,9 @@ function gridSheet(name, rows, log, opts = {}) {
 }
 
 function fakeSpreadsheet({ jams = JAMS, catalog = CATALOG, tabs = {}, ...opts } = {}) {
+  // Explicit completion for the suite's October schedule.
+  const dateColumn = jams[0].indexOf('fecha');
+  jams = jams.map((row, index) => row.concat(index === 0 ? 'finalizada' : row[dateColumn] < '2026-10-06' ? 'SI' : 'NO'));
   const log = [];
   const requested = [];
   const all = {

@@ -1,4 +1,11 @@
 <resources>
+    <string name="next_jam_current">Jam actual</string>
+    <string name="finish_jam_action">Finalizar jam</string>
+    <string name="finish_jam_sending">Finalizando…</string>
+    <string name="finish_jam_prompt">¿Finalizar esta jam?</string>
+    <string name="finish_jam_body">La jam va a pasar a Anteriores y ya no vas a poder editar su lista desde la app. La siguiente jam va a quedar como actual.</string>
+    <string name="finish_jam_cancel">Cancelar</string>
+    <string name="finish_jam_failed">No se pudo confirmar la finalización. Actualizá la lista y volvé a intentar; la jam conserva su estado hasta que el servidor lo confirme.</string>
     <string name="filter_mode_instrument">Instrumento</string>
     <string name="filter_mode_musician">Músico</string>
     <string name="filter_no_musicians">Todavía no hay músicos anotados.</string>

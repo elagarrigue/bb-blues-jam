@@ -1346,3 +1346,28 @@ is built, so filters cannot intersect even with stale remembered inputs. It emit
 NextJamFilters draws a neutral Material 3 SingleChoiceSegmentedButtonRow and the active controls; the core filter bars
 accept showHeading=false here. Instrument changes batch mode/selection updates in one snapshot; clearing a musician
 writes only that preference. Mode switches never erase either remembered selection. No repository/domain mutation.
+
+
+As built by `admin-finish-jam` (3 December 2026, D-33, organizer-requested amendment of date-derived
+archiving): `Jam.finished` is independent of `JamStatus`. Repository partitioning uses completion,
+not the clock. `SetlistJamStatusRepository.finishJam(date): WriteOutcome` is queued by the same
+`SetlistJamStatuses` manager; Apps Script authenticates and locks `finishJam`, verifies the earliest
+unfinished known-status jam, writes/read-backs `finalizada=SI` and keeps publication/assignments.
+A finished target is idempotent. `SetlistDao.updateCompletion` mirrors only a matching server echo.
+Room v4 migrates v3 in place with the fixed legacy cutoff `2026-12-03`; missing remote markers use
+the same cutoff. The first server completion creates the optional Sheet column; existing history
+stays archived and December 6 stays current. Draft admin reads, setlist write guards and catalog
+protection use completion, while new scheduling dates still cannot be in the past.
+`NextJamSetlistWrites` adds the existing status contract; `rememberFinishJam` supplies the principal
+tab's admin-only confirmation, single-send/pending/failure model. No feature dependency or new module.
+
+
+D-33 reactivation amendment: `SetlistJamStatusRepository.restoreJam(date): WriteOutcome` shares
+that queue and confirmed completion mirror. Apps Script `restoreJam` writes `finalizada=NO`
+only when no other unfinished known-status jam exists, hidden drafts included, under the script
+lock. An already-current target is idempotent. The status, date, list and assignments stay intact.
+`:feature:past-jams` adds `rememberJamReactivation` and `ReactivateJamControl`, rendered below
+archive cards only for the admin when the raw snapshot has no current or held-back jam. One
+pending operation disables all reactivation rows; a new current jam/logout invalidates callbacks.
+No extra module, dependency, cache schema or contract binding is needed; JamsAdminWrites already
+contains the status repository. Historical setlists remain read-only until explicitly reactivated.

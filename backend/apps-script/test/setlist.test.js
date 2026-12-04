@@ -40,11 +40,11 @@ const DRAFT_MARKER = 'zz-borrador-secreto';
 const WRITE_OPS = ['insertSheet', 'deleteSheet', 'setName', 'setValues', 'setValue', 'setNumberFormat', 'deleteRow', 'insertRowAfter'];
 
 const JAMS = [
-  ['fecha', 'hora', 'lugar', 'estado'],
-  [PAST, '21:00', 'La Macanuda', 'PUBLICADA'],
-  [PAST_DRAFT, '21:00', 'La Macanuda', 'BORRADOR'],
-  [UPCOMING, '21:00', 'La Macanuda', 'BORRADOR'],
-  [LATER, '21:00', 'La Macanuda', 'BORRADOR'],
+  ['fecha', 'hora', 'lugar', 'estado', 'finalizada'],
+  [PAST, '21:00', 'La Macanuda', 'PUBLICADA', 'SI'],
+  [PAST_DRAFT, '21:00', 'La Macanuda', 'BORRADOR', 'SI'],
+  [UPCOMING, '21:00', 'La Macanuda', 'BORRADOR', 'NO'],
+  [LATER, '21:00', 'La Macanuda', 'BORRADOR', 'NO'],
 ];
 const CATALOG = [
   ['id', 'titulo', 'artista', 'tono_default', 'tempo'],
@@ -128,6 +128,10 @@ function gridSheet(name, rows, log, convertAlways, brokenDelete, lostValues = []
     getLastRow: lastRow,
     getLastColumn: lastColumn,
     getMaxRows: () => cells.length,
+    insertColumnAfter(c) {
+      log.push(['insertColumnAfter', name, c]);
+      cells.forEach((line) => line.splice(c, 0, { value: '', format: '' }));
+    },
     deleteRow(r) {
       log.push(['deleteRow', name, r]);
       assert.ok(r >= 1 && r <= cells.length, `deleteRow ${r} outside the grid`);
@@ -190,6 +194,17 @@ function gridSheet(name, rows, log, convertAlways, brokenDelete, lostValues = []
 
 /** A spreadsheet of grid tabs; `requested` lists every getSheetByName, `log` every write. */
 function fakeSpreadsheet({ jams = JAMS, catalog = CATALOG, tabs = {}, convertAlways = false, brokenDelete = false, lostValues = [], lostValueAt = -1, lostCells = [], brokenRename = false, brokenSheetDelete = false, brokenJamsRowDelete = false } = {}) {
+  // Explicit lifecycle values for this suite's October schedule, independent of services.now.
+  if (jams.length) {
+    const dateColumn = jams[0].indexOf('fecha');
+    const marker = jams[0].indexOf('finalizada');
+    const finishedColumn = marker < 0 ? jams[0].length : marker;
+    jams = jams.map((row, index) => {
+      const copy = row.slice();
+      if (copy[finishedColumn] === undefined) copy[finishedColumn] = index === 0 ? 'finalizada' : row[dateColumn] < '2026-10-06' ? 'SI' : 'NO';
+      return copy;
+    });
+  }
   const log = [];
   const requested = [];
   const all = {
@@ -254,6 +269,104 @@ function fakeLock() {
   };
   return lock;
 }
+
+test('the December 6 jam stays editable on later days until explicitly finished, then the next jam wins', () => {
+  const date = '2026-12-06';
+  const later = '2027-01-10';
+  const fake = fakeSpreadsheet({
+    jams: [['fecha', 'hora', 'lugar', 'estado', 'finalizada'],
+      [date, '21:00', 'Bar', 'PUBLICADA', 'NO'], [later, '21:00', 'Bar', 'BORRADOR', 'NO']],
+    tabs: { [date]: [TAB_HEADER, row('1', 'crossroads', 'Crossroads', 'Eric Clapton', 'A')] },
+  });
+  const svc = services(Date.UTC(2027, 0, 11, 15));
+  assert.equal(call(fake, 'setKey', { date, songId: 'crossroads', key: 'C' }, svc).ok, true);
+  assertError(call(fake, 'finishJam', { date: later }, svc), 'jam_not_editable');
+  const before = JSON.stringify(readTab(fake, date));
+  assert.deepStrictEqual(call(fake, 'finishJam', { date }, svc), {
+    schemaVersion: 1, ok: true, date, finished: true, changed: true,
+  });
+  assert.equal(JSON.stringify(readTab(fake, date)), before, 'completion keeps the songs and lineup');
+  const served = handleGet({ resource: 'jams', jamStatuses: 3 }, fake.spreadsheet).jams[0];
+  assert.equal(served.status, 'PUBLICADA');
+  assert.equal(served.finished, true);
+  assert.equal(served.setlist.length, 1);
+  assertError(call(fake, 'setKey', { date, songId: 'crossroads', key: 'D' }, svc), 'jam_not_editable');
+  assert.equal(call(fake, 'finishJam', { date: later }, svc).ok, true);
+  const writeCount = writes(fake.log).length;
+  assert.equal(call(fake, 'finishJam', { date }, svc).changed, false);
+  assert.equal(writes(fake.log).length, writeCount, 'retries are idempotent');
+});
+
+test('completion migrates an old four-column Sheet with the fixed December 3 boundary', () => {
+  const fake = fakeSpreadsheet();
+  fake.tabs.Jams = gridSheet('Jams', [
+    ['fecha', 'hora', 'lugar', 'estado'],
+    ['2026-12-02', '21:00', 'Bar', 'PUBLICADA'],
+    ['2026-12-06', '21:00', 'Bar', 'BORRADOR'],
+    ['2027-01-10', '21:00', 'Bar', 'CREADA'],
+  ], fake.log);
+  const originalGet = fake.spreadsheet.getSheetByName;
+  fake.spreadsheet.getSheetByName = (name) => name === 'Jams' ? fake.tabs.Jams : originalGet(name);
+  let read = call(fake, 'readJams', { jamStatuses: 3 }, services(Date.UTC(2027, 0, 20)));
+  assert.deepStrictEqual(read.jams.map((jam) => jam.finished), [true, false, false]);
+  assert.equal(call(fake, 'finishJam', { date: '2026-12-06' }).ok, true);
+  read = call(fake, 'readJams', { jamStatuses: 3 });
+  assert.deepStrictEqual(read.jams.map((jam) => jam.finished), [true, true, false]);
+  assert.equal(fake.tabs.Jams.cells[0][4].value, 'finalizada');
+});
+
+test('finishJam rejects unauthenticated, invalid, duplicate and unknown targets without writing', () => {
+  const fake = fakeSpreadsheet();
+  assertError(handlePost({ action: 'finishJam', date: UPCOMING, passphrase: 'wrong' }, fake.spreadsheet, services()), 'invalid_passphrase');
+  assertError(call(fake, 'finishJam', { date: '2026-02-30' }), 'invalid_date');
+  assertError(call(fake, 'finishJam', { date: '2099-01-01' }), 'unknown_jam');
+  assert.deepStrictEqual(writes(fake.log), []);
+  const duplicate = fakeSpreadsheet({ jams: [JAMS[0], JAMS[3], JAMS[3]] });
+  assertError(call(duplicate, 'finishJam', { date: UPCOMING }), 'duplicate_date');
+  assert.deepStrictEqual(writes(duplicate.log), []);
+});
+
+test('finishJam does not report success when the completion cell fails read-back', () => {
+  const fake = fakeSpreadsheet({ lostCells: [{ sheet: 'Jams', row: 4, column: 5, value: 'SI' }] });
+  assertError(call(fake, 'finishJam', { date: UPCOMING }), 'internal_error');
+  const jam = call(fake, 'readJams', { jamStatuses: 3 }).jams.find((item) => item.date === UPCOMING);
+  assert.equal(jam.finished, false);
+  assert.equal(jam.status, 'BORRADOR');
+});
+
+test('restoreJam makes a past jam current only while no other unfinished jam exists', () => {
+  const fake = fakeSpreadsheet();
+  assertError(call(fake, 'restoreJam', { date: PAST }), 'jam_not_editable');
+  assert.deepStrictEqual(writes(fake.log), []);
+  call(fake, 'finishJam', { date: UPCOMING });
+  assertError(call(fake, 'restoreJam', { date: PAST }), 'jam_not_editable', 'the later draft also counts');
+  call(fake, 'finishJam', { date: LATER });
+  const before = JSON.stringify(readTab(fake, PAST));
+  assert.deepStrictEqual(call(fake, 'restoreJam', { date: PAST }), {
+    schemaVersion: 1, ok: true, date: PAST, finished: false, changed: true,
+  });
+  assert.equal(JSON.stringify(readTab(fake, PAST)), before);
+  const current = call(fake, 'readJams', { jamStatuses: 3 }).jams.find((jam) => jam.date === PAST);
+  assert.equal(current.status, 'PUBLICADA');
+  assert.equal(current.finished, false);
+  assert.equal(call(fake, 'setKey', { date: PAST, songId: 'crossroads', key: 'C' }).ok, true);
+  const count = writes(fake.log).length;
+  assert.equal(call(fake, 'restoreJam', { date: PAST }).changed, false);
+  assert.equal(writes(fake.log).length, count);
+  assertError(call(fake, 'restoreJam', { date: UPCOMING }), 'jam_not_editable');
+});
+
+test('restoreJam validates auth, date, uniqueness and read-back before reporting success', () => {
+  const fake = fakeSpreadsheet({ jams: [JAMS[0], JAMS[1]], lostCells: [{ sheet: 'Jams', row: 2, column: 5, value: 'NO' }] });
+  assertError(handlePost({ action: 'restoreJam', date: PAST, passphrase: 'wrong' }, fake.spreadsheet, services()), 'invalid_passphrase');
+  assertError(call(fake, 'restoreJam', { date: '2026-02-30' }), 'invalid_date');
+  assertError(call(fake, 'restoreJam', { date: '2099-01-01' }), 'unknown_jam');
+  assert.deepStrictEqual(writes(fake.log), []);
+  assertError(call(fake, 'restoreJam', { date: PAST }), 'internal_error');
+  assert.equal(call(fake, 'readJams', { jamStatuses: 3 }).jams[0].finished, true);
+  const duplicated = fakeSpreadsheet({ jams: [JAMS[0], JAMS[1], JAMS[1]] });
+  assertError(call(duplicated, 'restoreJam', { date: PAST }), 'duplicate_date');
+});
 
 function services(now = NOW) {
   const store = new Map();
@@ -363,12 +476,14 @@ test('createJam appends one BORRADOR row after the last row, plain text first, a
     ['setNumberFormat', 'Jams', 6, 2, '@'],
     ['setNumberFormat', 'Jams', 6, 3, '@'],
     ['setNumberFormat', 'Jams', 6, 4, '@'],
+    ['setNumberFormat', 'Jams', 6, 5, '@'],
     ['setValue', 'Jams', 6, 1, NEW_JAM],
     ['setValue', 'Jams', 6, 2, '21:30'],
     ['setValue', 'Jams', 6, 3, 'La Macanuda'],
     ['setValue', 'Jams', 6, 4, 'BORRADOR'],
+    ['setValue', 'Jams', 6, 5, 'NO'],
   ]);
-  assert.deepStrictEqual(jamsGrid(fake)[5], [NEW_JAM, '21:30', 'La Macanuda', 'BORRADOR']);
+  assert.deepStrictEqual(jamsGrid(fake)[5], [NEW_JAM, '21:30', 'La Macanuda', 'BORRADOR', 'NO']);
   assert.equal(fake.tabs[NEW_JAM], undefined);
   assert.equal(svc.lock.tries, 1);
   assert.equal(svc.lock.releases, 1);
@@ -384,7 +499,7 @@ test('createJam writes in the tab own column order and leaves an extra column un
   ];
   const fake = fakeSpreadsheet({ jams });
   call(fake, 'createJam', { date: NEW_JAM, time: '20:00', venue: 'Bar' });
-  assert.deepStrictEqual(jamsGrid(fake)[2], ['', 'BORRADOR', 'Bar', '20:00', NEW_JAM]);
+  assert.deepStrictEqual(jamsGrid(fake)[2], ['', 'BORRADOR', 'Bar', '20:00', NEW_JAM, 'NO']);
   assert.ok(writes(fake.log).every((op) => op[3] !== 1), 'column nota is never written');
 });
 
@@ -511,10 +626,10 @@ test('readJams: a draft for today is current; the GET omits every draft', () => 
   assert.equal(body.jams[0].setlist.length, 1);
   // D-26: the GET omits a BORRADOR row altogether, whatever its date.
   assert.deepStrictEqual(handleGet({ resource: 'jams' }, fakeSpreadsheet({ jams, tabs }).spreadsheet).jams, []);
-  // One millisecond before midnight of the next day it is still today; at midnight it is past.
+  // Midnight does not finish the current jam; the admin can keep editing it.
   const nextMidnightBA = Date.UTC(2026, 9, 7, 3, 0, 0);
   assert.equal(call(fakeSpreadsheet({ jams, tabs }), 'readJams', {}, services(nextMidnightBA - 1)).jams[0].setlist.length, 1);
-  assert.equal(call(fakeSpreadsheet({ jams, tabs }), 'readJams', {}, services(nextMidnightBA)).jams[0].setlist, null);
+  assert.equal(call(fakeSpreadsheet({ jams, tabs }), 'readJams', {}, services(nextMidnightBA)).jams[0].setlist.length, 1);
 });
 
 test('readJams: duplicate draft dates and broken draft tabs are per-jam errors; a non-exact status is not a draft', () => {
@@ -1975,7 +2090,7 @@ test('updateJam changes only the cells that differ: time only, venue only, date 
   const all = fakeSpreadsheet();
   const allBody = update(all, { date: UPCOMING, newDate: OTHER_TAB_DATE, time: '19:00', venue: 'Bar' });
   assert.deepStrictEqual([allBody.changed, allBody.tabRenamed], [true, true]);
-  assert.deepStrictEqual(jamsGrid(all)[3], [OTHER_TAB_DATE, '19:00', 'Bar', 'BORRADOR']);
+  assert.deepStrictEqual(jamsGrid(all)[3], [OTHER_TAB_DATE, '19:00', 'Bar', 'BORRADOR', 'NO']);
 });
 
 test('updateJam on a held-back jam without a tab writes only fecha', () => {

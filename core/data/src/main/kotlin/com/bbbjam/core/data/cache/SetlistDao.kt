@@ -21,6 +21,12 @@ internal interface SetlistDao :
     SetlistJamDao,
     SetlistJamEditDao,
     SetlistPlayedDao {
+    @Query("UPDATE jam SET finished = 1 WHERE date = :date")
+    suspend fun markFinished(date: String): Int
+
+    @Query("UPDATE jam SET finished = :finished WHERE date = :date")
+    suspend fun updateCompletion(date: String, finished: Boolean): Int
+
     @Query("SELECT setlist_state FROM jam WHERE date = :date")
     override suspend fun setlistState(date: String): String?
 

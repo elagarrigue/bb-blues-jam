@@ -1,4 +1,7 @@
-# Launcher artwork
+# Previous launcher artwork (superseded 3 December 2026)
+
+Current artwork, palette and generation prompt: [musician-icon.md](musician-icon.md).
+The historical source description and prompt below describe the replaced artwork.
 
 `artwork.png` is the transparent source generated with the built-in image-generation tool on
 20 October 2026, editing the previous `launcher_brand.png` at the user's request. The yellow

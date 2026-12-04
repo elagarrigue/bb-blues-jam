@@ -1,3 +1,89 @@
+## 3 December 2026 - finish jam button filled and full width
+
+User requested a visible background and full-width Finalizar jam action. FinishJamControl now uses
+Material Button with fillMaxWidth within the existing screen margins, surfaceRaised/text colors,
+shapes.md and the existing minimum interactive height. Disabled state uses surface/textMuted.
+Confirmation, pending state and repository behavior are unchanged. DESIGN.md and the screen design
+prompt updated. No new tests for this visual-only change. Baseline and final CI=true ./init.sh
+both exit 0, build/check successful, konsist/detekt/ktlint wired, Baseline OK. ktlintFormat passed.
+No device visual smoke, install or commit. Prior completion/reactivation and launcher work retained.
+
+## 3 December 2026 - admin-finish-jam follow-up: reactivate a past jam (passing)
+
+User requested a simple way to mark a past jam current only when there is no current jam. The
+admin's archive rows now offer Marcar como actual, separately from opening the song list. It is
+absent for musicians or when the raw snapshot has any current/held-back jam, including a hidden
+draft. Confirmation keeps date/list/publication/assignments unchanged; all reactivation actions
+are disabled while one sends, failures stay retryable, and a new current jam/logout invalidates
+stale callbacks. The restored jam returns to the principal tab and normal editing becomes available.
+
+SetlistJamStatusRepository.restoreJam uses the existing queue and matching completion echo;
+SetlistDao.updateCompletion mirrors only server confirmation. The guarded/locked Apps Script
+action refuses another unfinished known-status jam before writing, clears finalizada to NO with
+read-back, and is idempotent for its already-current target. It shares the completion writer with
+finishJam. No new module, dependency, cache schema or binding; no date editing or automatic rollover.
+D-33, API/domain/Sheet/access/design/architecture and deployment docs updated.
+
+Baseline CI=true ./init.sh passed before work. Final CI=true ./init.sh exit 0 with build/check,
+konsist/detekt/ktlint wired, Baseline OK. Backend Node suite 275/275 passed, including existing
+current/hidden draft rejection, success/editability, preserved setlist/publication, idempotency,
+auth/date/duplicate rejection and failed read-back. Debug core:data 356 and past-jams 108 tests,
+zero failures/errors; new Molecule reactivation tests 3/3, confirmed cache restore test and
+restored open-slot round-trip passed. No verification rules changed. Same feature remains passing,
+not independently accepted. No production deploy, device smoke, commit or live Sheet write.
+Redeploy Post.js with restoreJam in addition to the earlier Jams.js changes before production use.
+Earlier launcher and manual-completion work retained.
+
+## 3 December 2026 - admin-finish-jam implemented (passing, awaiting independent validation)
+
+The organizer confirmed the migration: every jam strictly before 2026-12-03 is finished; the
+2026-12-06 jam remains current until an admin explicitly finishes it. Jam.finished is separate
+from publication (BORRADOR/CREADA/PUBLICADA). The repository partitions by completion, never the
+clock. Room v4 migrates v3 in place with that fixed boundary, preserving the offline cache. Older
+remote responses without the marker use the same fixed boundary; later installs cannot advance it.
+
+The principal tab adds an admin-only Finalizar jam action below its status, with confirmation,
+single-send pending state, retryable error, and stale-callback guards on logout/current-date change.
+After its date the header says Jam actual. SetlistJamStatusRepository.finishJam is queued alongside
+other writes and mirrors only a matching confirmed server echo; failure never archives locally.
+Apps Script authenticates/locks finishJam, validates the current unfinished jam, adds finalizada
+when needed, writes SI and verifies read-back. It is idempotent after completion. Publication,
+songs, keys and assignments stay intact; admin draft reads, editable-jam guards and catalog
+protection also use completion so the admin can continue editing after midnight. Scheduling a
+new jam in the past remains forbidden. Reactivation was added in the follow-up recorded above. Recorded as D-33; relevant domain,
+API, Sheet, access, build brief, design, glossary, architecture and deployment docs updated.
+
+Verification: node --test backend/apps-script/test/*.test.js passed 273/273. Final
+CI=true ./init.sh exit 0, build/check successful, konsist/detekt/ktlint wired, Baseline OK.
+Debug JVM results: core:model 63, core:data 355 and next-jam 263 tests, zero failures/errors.
+New evidence includes real SQLite v3 completion migration, fixed legacy cutoff/explicit overrides,
+current jam across midnight and later days, confirmed Room mirror, offline/auth/old-script and
+malformed echo failures, admin confirmation/cancel/single-send/retry/stale callback tests,
+authenticated server completion, next-jam promotion, idempotency and failed cell read-back.
+No verification rules changed. No device UI, two-device smoke, production Sheet mutation, Apps
+Script deploy, independent validation or commit performed. Deployment requires updating Jams.js
+and Post.js and redeploying the existing web app; backend/apps-script/README.md has the steps.
+Existing launcher/artwork work and untracked build/presentation files were left intact.
+
+Baseline supporting fix retained: InfoPresenterTest expected section order now matches the
+existing Join-before-Hideaway presenter order. The initial gate had five failing assertions;
+the narrow fixture correction restored all 22 Info tests without changing UI or verification rules.
+
+## 3 December 2026 - vintage musician launcher icon recreated
+
+User requested replacing the launcher using Vintage Blues Musician Icon.png, then explicitly
+requested the musician-mode palette. Built-in image generation recreated the fedora, sunglasses,
+beard, guitar and microphone in indigo/off-white/sand. Transparent source: docs/design/launcher/artwork.png;
+exact prompt: docs/design/launcher/musician-icon.md. Updated DESIGN.md and regenerated the adaptive
+foreground and ten legacy PNGs with the unchanged update-launcher-icons.ps1 script.
+
+Verified: adaptive 1024px foreground opaque radius 307.35px, zero pixels outside 66/108 safe circle;
+all ten legacy dimensions correct (48/72/96/144/192px); round 192px rendition visually inspected.
+:app:assembleDebug passed. Initial CI=true ./init.sh failed on existing manual-completion work:
+core:data Detekt (5 issues), DefaultJamsRepositoryTest (1 failure), Konsist FinishJamControl dp literal
+(1 failure). These unrelated changes were preserved; full gate is not passing. No device install,
+independent validation or commit. Manual jam completion work remains in the working tree.
+
 ## 14 November 2026 - exclusive-filter-modes implemented (passing, awaiting validation)
 
 Próxima jam now has one two-segment Material 3 control, Instrumento / Músico, followed by only the active

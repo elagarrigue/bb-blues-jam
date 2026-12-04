@@ -75,6 +75,19 @@ test('the seed Jams and 2026-07-25 tabs build exactly docs/api-samples/jams-seed
   assert.deepStrictEqual(seedResponse().body, readJson(SEED_SAMPLE));
 });
 
+test('an explicit completion marker overrides the legacy boundary, while invalid markers fail closed', () => {
+  const header = JAMS_HEADER.concat('finalizada');
+  const rows = [header,
+    ['2026-07-25', '21:00', 'Bar', 'CREADA', 'NO'],
+    ['2026-12-06', '21:00', 'Bar', 'CREADA', 'SI'],
+  ];
+  assert.deepStrictEqual(response(textTab(rows), {}).body.jams.map((jam) => jam.finished), [false, true]);
+  assertContractError(
+    () => response(textTab([header, ['2026-12-06', '21:00', 'Bar', 'CREADA', 'maybe']]), {}),
+    'invalid_completion',
+  );
+});
+
 test('the seed jam is PUBLICADA with 13 rows, every slot and extraParticipants null', () => {
   const { body, calls } = seedResponse();
   assert.equal(body.jams.length, 1);
@@ -114,7 +127,7 @@ test('a non-PUBLICADA jam is withheld: its tab is never requested and its conten
 
 test('a withheld jam still carries its date, time, venue and status', () => {
   const draft = edgeResponse().body.jams.find((j) => j.status === 'BORRADOR');
-  assert.deepStrictEqual(draft, { date: '2026-09-26', startTime: '21:00', venue: 'La Macanuda', status: 'BORRADOR', setlist: null, setlistError: null });
+  assert.deepStrictEqual(draft, { date: '2026-09-26', startTime: '21:00', venue: 'La Macanuda', status: 'BORRADOR', setlist: null, setlistError: null, finished: true });
 });
 
 test('fail closed: any status other than exactly PUBLICADA (after trimming) withholds the setlist', () => {

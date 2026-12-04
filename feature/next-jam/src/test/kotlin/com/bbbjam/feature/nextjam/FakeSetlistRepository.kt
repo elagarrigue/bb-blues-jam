@@ -39,6 +39,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * `observeRemoves` emit, set by the test.
  */
 class FakeSetlistRepository : SetlistRepository {
+    val finishCalls = mutableListOf<LocalDate>()
+    var finishGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    var finishOutcome: com.bbbjam.core.data.admin.WriteOutcome = com.bbbjam.core.data.admin.WriteOutcome.Done
+
+    override suspend fun restoreJam(jamDate: java.time.LocalDate): com.bbbjam.core.data.admin.WriteOutcome =
+        com.bbbjam.core.data.admin.WriteOutcome.Done
+
+    override suspend fun finishJam(jamDate: LocalDate): com.bbbjam.core.data.admin.WriteOutcome {
+        finishCalls += jamDate
+        finishGate?.await()
+        return finishOutcome
+    }
+
     data class AddCall(val jamDate: LocalDate, val songId: SongId, val key: Key)
 
     val adds = MutableStateFlow<List<SetlistAdd>>(emptyList())
@@ -316,7 +329,7 @@ class FakeSetlistRepository : SetlistRepository {
 }
 
 /** The list's add, remove and move contracts, all this one fake (as `:app` binds them). */
-internal fun FakeSetlistRepository.writes() = NextJamSetlistWrites(this, this, this)
+internal fun FakeSetlistRepository.writes() = NextJamSetlistWrites(this, this, this, this)
 
 /** The six song-level contracts, all this one fake. */
 internal fun FakeSetlistRepository.sources() = SongOverlaySources(this, this, this, this, this, this)

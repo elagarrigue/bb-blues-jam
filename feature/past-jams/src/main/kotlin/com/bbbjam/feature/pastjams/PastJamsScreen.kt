@@ -128,7 +128,12 @@ private fun PastJamsList(model: PastJamsUiModel, padding: PaddingValues) {
                     adminUpcomingItems(admin)
                     adminPastHeading(admin)
                 }
-                items(model.rows, key = { it.date.toString() }) { row -> PastJamRow(row) }
+                items(model.rows, key = { it.date.toString() }) { row ->
+                    Column {
+                        PastJamRow(row)
+                        row.reactivation?.let { com.bbbjam.feature.pastjams.restore.ReactivateJamControl(it) }
+                    }
+                }
             }
         }
     }

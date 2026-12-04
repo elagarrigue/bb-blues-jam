@@ -1,6 +1,7 @@
 package com.bbbjam.feature.nextjam.admin
 
 import com.bbbjam.core.data.setlist.add.SetlistSongAddRepository
+import com.bbbjam.core.data.setlist.jamstatus.SetlistJamStatusRepository
 import com.bbbjam.core.data.setlist.move.SetlistMoveRepository
 import com.bbbjam.core.data.setlist.remove.SetlistSongRemoveRepository
 
@@ -13,4 +14,5 @@ internal class NextJamSetlistWrites(
     val adds: SetlistSongAddRepository,
     val removals: SetlistSongRemoveRepository,
     val moves: SetlistMoveRepository,
+    val statuses: SetlistJamStatusRepository,
 )

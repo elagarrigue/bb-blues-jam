@@ -155,6 +155,12 @@ internal class NextJamPresenter(
             }
         }.collectAsState(initial = null)
         val snapshot = read?.snapshot
+        val completion = com.bbbjam.feature.nextjam.finish.rememberFinishJam(
+            isAdmin,
+            snapshot?.upcoming?.date,
+            writes.statuses,
+            jams,
+        )
         val moveControls = rememberMoveControls(writes.moves, snapshot)
         val admin = rememberNextJamAdminState(
             adminSession = adminSession,
@@ -189,7 +195,8 @@ internal class NextJamPresenter(
                     filters.mode,
                 )
         } ?: NextJamUiModel.Loading(UiText.res(R.string.next_jam_loading))
-        return model.withPullRefresh(refreshes.pullRefresh)
+        val completedModel = if (model is NextJamUiModel.Jam) model.copy(completion = completion) else model
+        return completedModel.withPullRefresh(refreshes.pullRefresh)
     }
 }
 

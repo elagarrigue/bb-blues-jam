@@ -6,7 +6,7 @@ states, and the rules that govern transitions.
 ## Core Concepts
 
 ```
-Jam(date, startTime, venue, status: DRAFT | CREATED | PUBLISHED, setlist: Setlist)   // date is the identity
+Jam(date, startTime, venue, status: DRAFT | CREATED | PUBLISHED, setlist: Setlist, finished: Boolean = false)
 Setlist = Available(songs: List<JamSong>, droppedRows) | Withheld | Unavailable(problem)
 SetlistProblem = MISSING_TAB | INVALID_TAB | INVALID_ROWS | UNKNOWN
 JamSong(position, songId, title, artist, key, lineup: Lineup,
@@ -19,8 +19,8 @@ Song(id, title, artist, defaultKey, tempo?, tags, difficulty?,
 ```
 
 `Key` follows the **Keys** format and `SongId` the `Catalogo.id` slug of `sheet-schema.md`. The
-types live in `:core:model` (package `com.bbbjam.core.model`), and `Jam.isHistorical(today)` takes
-today's date from the caller. In an available setlist, positions are at least 1, unique and
+types live in `:core:model` (package `com.bbbjam.core.model`), and `Jam.isHistorical()` reads the
+explicit completion marker. In an available setlist, positions are at least 1, unique and
 ascending; gaps are allowed and positions are never renumbered by the read path, because they are
 the Sheet's `posicion`, the read identity of a JamSong (user approval P4 of `jams-repository-cache`,
 2 October 2026). The Sheet should still number 1..n; a gap means a row was dropped as invalid.
@@ -30,7 +30,7 @@ songs so the Sheet stays 1..n (user decision R1 (a), `admin-remove-song-from-set
 ### Jam
 
 One monthly session: a date, a start time, a venue, a status, and an ordered setlist. At most one Jam is upcoming
-at a time. Jams whose date has passed are historical and read-only.
+at a time. Only explicitly finished jams are historical and read-only; the date alone never archives one.
 
 ### Setlist
 
@@ -105,7 +105,7 @@ Without a declared lineup, "open slot" has no definition and the app's primary f
 ### Jam status
 
 ```
-DRAFT (BORRADOR) <──> CREATED (CREADA) <──> PUBLISHED (PUBLICADA) ──(date passes)──> archived (implicit)
+DRAFT (BORRADOR) <──> CREATED (CREADA) <──> PUBLISHED (PUBLICADA) ──(admin finishes)──> archived (finished = true)
 DRAFT (BORRADOR) <───────────────────────> PUBLISHED
 ```
 
@@ -129,12 +129,18 @@ Three states (D-26, `jam-status-created`, which amends D-04 and D-25):
   (to CREATED or DRAFT), after a confirmation; musicians stop seeing what was withdrawn on their next refresh.
   The upcoming jam can move in any direction between the three states (`setJamStatus`); the authority row
   "Jam status" is the app for the upcoming jam, by `setJamStatus` and `publishSetlist`.
-- **Archived** is not a stored status. A jam is historical when its date has passed; past jams are
-  read from the Sheet, which is their authority. "Today" is the date in Buenos Aires
-  (`JamCalendar`), so a jam is upcoming through its own night and historical from 00:00 of the
-  next day. In a past jam an empty slot means "not recorded": the lineup keeps only filled slots,
-  and no past jam ever shows an open slot.
-- **More than one future jam.** The earliest one is the upcoming jam; later ones are held back
+- **Finished / archived** is a separate persisted marker (`Jam.finished`, Sheet `finalizada`),
+  independent of publication. Only the admin's confirmed `finishJam(date)` action archives the current
+  jam. Crossing midnight or any later date never does. The earliest unfinished jam stays current and
+  editable until explicitly finished; later unfinished jams wait. Finishing promotes the next one.
+  Historical setlists stay read-only. When no unfinished jam exists, the admin may explicitly
+  reactivate a finished jam with `restoreJam(date)`, making it current and editable again without
+  changing its date, publication status, songs or assignments. The server checks the absence of
+  another current jam under the write lock, including hidden drafts. Empty slots are removed from
+  the archive display as before; reopening reads them back from the unchanged cache/Sheet.
+  Migration approved 3 December 2026: every date strictly before `2026-12-03` is finished; the
+  `2026-12-06` jam remains current. This boundary is fixed, never the date of a future read or install.
+- **More than one future jam.** The earliest unfinished one is the upcoming jam; later ones are held back
   (shown in neither list) and reported in the refresh log. Since `admin-edit-delete-jam` (D-28) the admin edits the
   date, time and venue of a future jam or deletes it from the Jams tab; a date change moves the jam with its tab, and an
   edit never changes which jam is the upcoming one. A held-back jam can also change status (not to PUBLICADA), and the app can load songs into it (`addSong` only, D-29: the app owns the setlists of future jams it builds, never past ones; D-04 intact).
@@ -161,7 +167,7 @@ from the project entirely (D-04).
 | Past jams | Sheet | Sheet → app, read-only |
 | Future jam rows (D-25, D-28) | App | create, edit (date, time, venue) and delete via Apps Script; past jams stay in the Sheet |
 | Upcoming setlist | App | app → Sheet via Apps Script |
-| Published status | App | app → Sheet |
+| Published status and completion | App | app → Sheet; `finishJam` explicitly hands the jam to the archive |
 
 ## Important Scenarios
 
@@ -270,16 +276,16 @@ The admin asks the Asistente for a new jam and gives the day; the agent fills th
 and the admin confirms in a dialog. The app appends the `Jams` row once, as `BORRADOR`, through `createJam`; later
 edits happen in the Sheet. A date earlier than the upcoming jam is blocked in the app (it would put the existing
 jam on hold; it can be added in the Sheet). A later date is allowed and the new jam is "en espera": it is not the
-upcoming jam until the earlier one passes. The list proposal can be loaded only into the upcoming jam.
+upcoming jam until the admin finishes the earlier one. The list proposal can be loaded only into the upcoming jam.
 
 ### Complete setlist mutation inventory (D-13)
 
-`SetlistRepository` is the mutation inventory: exactly these fourteen repository-callable mutations (the `SetlistActionRegistry` that once listed them was removed by `remove-action-registry`, 17 October 2026):
+`SetlistRepository` is the mutation inventory: these seventeen repository-callable mutations (the `SetlistActionRegistry` that once listed them was removed by `remove-action-registry`, 17 October 2026):
 add song, remove song, set key, adjust lineup slot count, assign musician, clear slot, add extra
-participant under `Otros`, remove extra participant under `Otros`, reorder song, publish setlist, create the next jam (a `BORRADOR` `Jams` row, D-25), set the jam status (D-26), update a future jam and delete a future jam (D-28).
-Each returns its own typed outcome. `SetlistRepository` is the union of twelve narrow contracts, one
+participant under `Otros`, remove extra participant under `Otros`, reorder song, publish setlist, create the next jam (a `BORRADOR` `Jams` row, D-25), set the jam status (D-26), update a future jam and delete a future jam (D-28), mark a song played (D-31), finish the current jam and reactivate a finished jam when there is no current jam (D-33).
+Each returns a typed outcome. `SetlistRepository` is the union of thirteen narrow contracts, one
 per mutation (adding and removing an extra participant share one, as do updating and deleting a
-future jam), so a presenter receives only the
+future jam; status changes and completion share the status contract), so a presenter receives only the
 contracts it uses. The assistant reaches four of them (add, remove, move, create
 jam) through narrow `:core:data` contracts that `:app` binds to the same repository. Read-only refresh/observe operations, failure dismissal and admin login are not setlist
 mutations. Apps Script remains the write authority; the repository is not a credential or protocol

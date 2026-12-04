@@ -233,3 +233,17 @@ artista, la tonalidad por defecto (el único ámbar) y dos iconos de 48dp para e
 con Título, Artista y Tonalidad; borrar pide confirmación, y si el tema está en la lista de la próxima jam o de una jam en
 espera explica en qué jam está y no manda nada. El tempo, las etiquetas y la dificultad se cargan en la planilla. Los
 estados de carga, error, vacío y sin conexión son los de las otras listas.
+
+
+### Cierre manual de la jam (3 de diciembre de 2026)
+
+La jam actual no pasa a Anteriores por la fecha: se mantiene hasta que el admin confirme `Finalizar jam`.
+El botón tiene fondo y ocupa todo el ancho disponible, respetando los márgenes de la pantalla.
+Va debajo del estado en la pestaña principal, solo para el admin. Pide confirmación y avisa que
+la lista pasa al historial y deja de ser editable. Mientras envía muestra `Finalizando…`; un error no
+anticipa el cierre y permite volver a intentar. Si ya pasó la fecha, el encabezado dice `Jam actual`.
+Se mantienen Borrador/Creada/Publicada como estados de publicación independientes del cierre.
+
+Si no hay ninguna jam actual, el admin puede tocar `Marcar como actual` debajo de una jam anterior.
+Pide confirmación, conserva fecha/lista/publicación y vuelve a habilitar la edición. Si ya hay otra
+actual, incluso en Borrador, no se ofrece la acción y el servidor también la rechaza.

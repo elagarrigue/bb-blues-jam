@@ -81,7 +81,7 @@ The MVP is complete when a full round trip works end to end:
 3. The admin publishes the setlist, which writes through to the Sheet.
 4. A musician opens the app, sees the published setlist with keys and the instrument strip, filters
    by their instrument, and finds the songs with an open slot for it.
-5. After the jam date, the jam appears in the past-jams archive, read from the Sheet.
+5. After the admin explicitly finishes the jam, it appears in the past-jams archive, read from the Sheet.
 
 That slice exercises both roles, the full lifecycle of a jam, the slot model, the publish
 transition, and both directions of the Sheet authority split — which is the riskiest part of the

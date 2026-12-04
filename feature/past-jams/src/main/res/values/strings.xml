@@ -1,4 +1,10 @@
 <resources>
+    <string name="restore_jam_action">Marcar como actual</string>
+    <string name="restore_jam_sending">Activando…</string>
+    <string name="restore_jam_prompt">¿Marcar esta jam como actual?</string>
+    <string name="restore_jam_body">Va a volver a la pestaña principal y vas a poder editarla. Se conservan su fecha, su lista y su estado de publicación.</string>
+    <string name="restore_jam_cancel">Cancelar</string>
+    <string name="restore_jam_failed">No se pudo activar la jam. Actualizá y volvé a intentar; puede que ya haya otra jam actual.</string>
     <!-- Musician list -->
     <string name="past_jams_title">Jams anteriores</string>
     <string name="past_jams_loading">Cargando las jams anteriores</string>

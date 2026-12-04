@@ -43,7 +43,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * Cache-first [JamsRepository]: Room is the source of every emission, the network only replaces it.
  * Refreshes run in [scope], so one outlives the caller that started it, and are single-flight. The
- * upcoming/past split is computed on each emission with [calendar]'s today, never stored.
+ * upcoming/past split uses each jam's persisted completion marker, independently of the clock.
  *
  * With a passphrase stored, the refresh **is** the admin read (`admin-add-song-to-setlist`): one
  * `readJams` POST through [writer], whose answer also carries the current and future drafts' songs,
@@ -80,7 +80,7 @@ internal class DefaultJamsRepository(
                 checked = true
                 if (cached.state.isRefreshDue(calendar.now())) scope.launch { refresh() }
             }
-            emit(cached.toSnapshot(calendar.today()))
+            emit(cached.toSnapshot())
         }
     }.catch { error ->
         // A Room read that fails (a corrupt or unreadable cache) must not crash the collector: it is
@@ -165,7 +165,7 @@ internal class DefaultJamsRepository(
                 jams.size,
                 mapped.rejected,
                 mapped.issues,
-                heldBack(jams, calendar.today()),
+                heldBack(jams),
                 adminRead,
                 mapped.hiddenDrafts,
             )
@@ -178,8 +178,8 @@ internal class DefaultJamsRepository(
         JamsRefreshOutcome.Failed(recordedFailure(failure) { dao.recordFailure(Resources.JAMS, now, it) }, adminRead)
 
     private class CachedJams(val jams: List<JamWithChildren>, val state: SyncStateEntity?, val isRefreshing: Boolean) {
-        fun toSnapshot(today: LocalDate): JamsSnapshot {
-            val (past, current) = jams.map { it.toDomain() }.partition { it.isHistorical(today) }
+        fun toSnapshot(): JamsSnapshot {
+            val (past, current) = jams.map { it.toDomain() }.partition { it.isHistorical() }
             val future = current.sortedBy { it.date }
             return JamsSnapshot(
                 upcoming = future.firstOrNull(),
@@ -199,8 +199,8 @@ internal class DefaultJamsRepository(
         const val JAM_STATUSES_VERSION = 3
 
         /** The future jams after the upcoming one, in date order (user approval P5). */
-        fun heldBack(jams: List<Jam>, today: LocalDate): List<LocalDate> =
-            jams.filterNot { it.isHistorical(today) }.map { it.date }.sorted().drop(1)
+        fun heldBack(jams: List<Jam>): List<LocalDate> =
+            jams.filterNot { it.isHistorical() }.map { it.date }.sorted().drop(1)
 
         /** In a past jam an empty slot means "not recorded": only filled slots are kept (P6). */
         fun Jam.withoutUnrecordedSlots(): Jam {

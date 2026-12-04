@@ -67,7 +67,7 @@ function checkCatalogResponse(body) {
 }
 
 const JAMS_TOP_KEYS = ['schemaVersion', 'jams'];
-const JAM_KEYS = ['date', 'startTime', 'venue', 'status', 'setlist', 'setlistError'];
+const JAM_KEYS = ['date', 'startTime', 'venue', 'status', 'setlist', 'setlistError', 'finished'];
 const ROW_KEYS = ['position', 'songId', 'title', 'artist', 'key', 'slots', 'extraParticipants', 'played'];
 const SLOT_KEYS = ['guitar1', 'guitar2', 'guitar3', 'bass1', 'bass2', 'bass3', 'drums1', 'drums2', 'drums3', 'vocals1', 'vocals2', 'vocals3', 'harmonica1', 'harmonica2', 'harmonica3', 'keyboards1', 'keyboards2', 'keyboards3', 'bass', 'drums', 'vocals', 'harmonica', 'keyboards'];
 const ERROR_KEYS = ['code', 'message'];
@@ -178,6 +178,7 @@ function checkJamsResponse(body, { strict = false } = {}) {
     }
     const keys = keyViolation(where, Object.keys(jam), JAM_KEYS);
     if (keys !== null) violations.push(keys);
+    if (typeof jam.finished !== 'boolean') violations.push(`${where}.finished must be a boolean`);
     for (const key of ['date', 'startTime', 'venue', 'status']) {
       checkText(violations, `${where}.${key}`, jam[key]);
     }

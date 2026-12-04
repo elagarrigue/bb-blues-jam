@@ -43,8 +43,8 @@ class InfoPresenterTest {
         sections = listOf(
             InfoSectionUiModel(UiText.res(R.string.info_organizer_title), UiText.res(R.string.info_organizer_body)),
             InfoSectionUiModel(UiText.res(R.string.info_jam_title), UiText.res(R.string.info_jam_body)),
-            InfoSectionUiModel(UiText.res(R.string.info_hideaway_title), UiText.res(R.string.info_hideaway_body)),
             InfoSectionUiModel(UiText.res(R.string.info_join_title), UiText.res(R.string.info_join_body)),
+            InfoSectionUiModel(UiText.res(R.string.info_hideaway_title), UiText.res(R.string.info_hideaway_body)),
         ),
         linksTitle = UiText.res(R.string.info_links_title),
         links = listOf(

@@ -84,6 +84,9 @@ internal fun JamContent(model: NextJamUiModel.Jam, modifier: Modifier, padding: 
             item(key = ADMIN_STATUS_KEY) {
                 Box(Modifier.padding(bottom = BluesJamTheme.spacing.sm)) { AdminStatusBlock(admin.status) }
             }
+            model.completion?.let { completion ->
+                item(key = "finish-jam") { com.bbbjam.feature.nextjam.finish.FinishJamControl(completion) }
+            }
         }
         setlistItems(
             displayed,

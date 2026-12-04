@@ -69,6 +69,7 @@ internal data class PastJamRowUiModel(
     val summary: PastJamSummary,
     val openLabel: UiText?,
     val events: EventHandler<Event>,
+    val reactivation: com.bbbjam.feature.pastjams.restore.ReactivateJamUiModel? = null,
 ) : UiModel {
     sealed interface Event : UiEvent {
         /** Open this jam's song list. Navigation only, never a write. */

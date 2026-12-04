@@ -35,6 +35,57 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class SetlistJamStatusesTest {
+    @Test
+    fun `restoration clears completion only on a matching confirmed echo and preserves publication`() = runTest {
+        val repository = seeded("PUBLISHED")
+        database.setlistDao().markFinished(DATE.toString())
+        post.answers += error("jam_not_editable")
+        post.answers += body("""{"schemaVersion":1,"ok":true,"date":"2026-10-31","finished":true}""")
+        post.answers += body("""{"schemaVersion":1,"ok":true,"date":"2026-10-31","finished":false}""")
+        repeat(2) {
+            assertTrue(repository.restoreJam(DATE) != WriteOutcome.Done)
+            assertTrue(jamsDao.observeJams().first().single().jam.finished)
+        }
+        assertEquals(WriteOutcome.Done, repository.restoreJam(DATE))
+        val jam = jamsDao.observeJams().first().single().jam
+        assertEquals(false, jam.finished)
+        assertEquals("PUBLISHED", jam.status)
+        assertTrue(post.bodies.last().contains("\"action\":\"restoreJam\""))
+    }
+
+    @Test
+    fun `completion waits for a matching server echo before archiving the cache`() = runTest {
+        val repository = seeded("PUBLISHED")
+        post.answers += body("""{"schemaVersion":1,"ok":true,"date":"2026-10-31","finished":true}""")
+        val gate = CompletableDeferred<Unit>().also { post.gate = it }
+        val finish = async { repository.finishJam(DATE) }
+        post.posted.first { it == 1 }
+        assertEquals(false, jamsDao.observeJams().first().single().jam.finished)
+        gate.complete(Unit)
+        assertEquals(WriteOutcome.Done, finish.await())
+        val jam = jamsDao.observeJams().first().single().jam
+        assertTrue(jam.finished)
+        assertEquals("PUBLISHED", jam.status)
+        assertTrue(post.bodies.single().contains("\"action\":\"finishJam\""))
+    }
+
+    @Test
+    fun `completion failures and malformed echoes leave the current jam untouched`() = runTest {
+        val repository = seeded("CREATED")
+        val answers = listOf(
+            error("invalid_passphrase"),
+            TransportResult.Failed(DataFailure.Offline),
+            error("unknown_action"),
+            body("""{"schemaVersion":1,"ok":true,"date":"2099-01-01","finished":true}"""),
+            body("""{"schemaVersion":1,"ok":true,"date":"2026-10-31","finished":false}"""),
+        )
+        answers.forEach { answer ->
+            post.answers += answer
+            assertTrue(repository.finishJam(DATE) != WriteOutcome.Done)
+            assertEquals(false, jamsDao.observeJams().first().single().jam.finished)
+        }
+    }
+
     @get:Rule
     val folder = TemporaryFolder()
 

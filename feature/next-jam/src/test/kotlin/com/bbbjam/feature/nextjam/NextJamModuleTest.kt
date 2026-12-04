@@ -44,6 +44,7 @@ class NextJamModuleTest {
             single<SongPresence> { FakeSongPresence() }
             // `:app` binds each narrow contract to the one SetlistRepository instance; so does this test.
             single<SetlistRepository> { FakeSetlistRepository() }
+            single<com.bbbjam.core.data.setlist.jamstatus.SetlistJamStatusRepository> { get<SetlistRepository>() }
             single<SetlistAssignmentRepository> { get<SetlistRepository>() }
             single<SetlistExtraParticipantRepository> { get<SetlistRepository>() }
             single<SetlistKeyChangeRepository> { get<SetlistRepository>() }

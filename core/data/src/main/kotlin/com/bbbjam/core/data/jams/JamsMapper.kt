@@ -81,6 +81,7 @@ internal object JamsMapper {
                         venue = checkNotNull(row.venue),
                         status = checkNotNull(row.status),
                         setlist = setlist.setlist,
+                        finished = row.dto.finished,
                     ),
                     setlist.slotColumns,
                 )

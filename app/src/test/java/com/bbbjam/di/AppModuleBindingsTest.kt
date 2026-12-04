@@ -138,6 +138,12 @@ class AppModuleBindingsTest {
 }
 
 internal class BindingsSetlistRepository : SetlistRepository {
+    override suspend fun restoreJam(jamDate: java.time.LocalDate): com.bbbjam.core.data.admin.WriteOutcome =
+        com.bbbjam.core.data.admin.WriteOutcome.Done
+
+    override suspend fun finishJam(jamDate: java.time.LocalDate): com.bbbjam.core.data.admin.WriteOutcome =
+        com.bbbjam.core.data.admin.WriteOutcome.Done
+
     val addOutcome: AddSongOutcome = AddSongOutcome.Added(7)
     val removeOutcome: RemoveSongOutcome = RemoveSongOutcome.NotRemoved(WriteOutcome.Rejected("song_not_in_setlist"))
     val moveOutcome: MoveSongOutcome = MoveSongOutcome.NotMoved(WriteOutcome.Rejected("position_changed"))

@@ -177,6 +177,8 @@ var ACTIONS = {
   createJam: { write: true, run: createJam_ },
   checkCreateJam: { write: true, run: checkCreateJam_ },
   setJamStatus: { write: true, run: setJamStatus_ },
+  finishJam: { write: true, run: finishJam_ },
+  restoreJam: { write: true, run: restoreJam_ },
   updateJam: { write: true, run: updateJam_ },
   deleteJam: { write: true, run: deleteJam_ },
   checkJamEdit: { write: true, run: checkJamEdit_ },
@@ -343,15 +345,14 @@ function checkWriteAccess_(request, spreadsheet, services) {
 /**
  * The admin read (`readJams`, a read action: no lock), answering `{ ok, jams }`: every Jams row,
  * unfiltered (`readAllJams_`), plus the setlist of every jam whose status is exactly BORRADOR or CREADA
- * and whose date is today or later in the spreadsheet's zone, with the GET's per-jam guards
+ * and which is unfinished, with the GET's per-jam guards
  * (`duplicate_date`, `missing_tab`, and buildSetlist's header errors). Every other jam is left
- * exactly as the GET built it: a past draft's songs are never served, and a draft whose date is not
+ * exactly as the GET built it: a finished draft's songs are never served, and a draft whose date is not
  * YYYY-MM-DD is untouched.
  */
 function readJamsAsAdmin_(request, spreadsheet, services) {
   requireJamStatuses_(request.jamStatuses);
   const result = readAllJams_(spreadsheet);
-  const today = todayIso_(spreadsheet, services);
   const dateCount = {};
   result.jams.forEach(function (jam) {
     if (jam.date !== null) {
@@ -359,7 +360,7 @@ function readJamsAsAdmin_(request, spreadsheet, services) {
     }
   });
   result.jams.forEach(function (jam) {
-    if ((jam.status !== DRAFT_STATUS && jam.status !== CREATED_STATUS) || jam.date === null || !POST_ISO_DATE_.test(jam.date) || jam.date < today) {
+    if ((jam.status !== DRAFT_STATUS && jam.status !== CREATED_STATUS) || jam.date === null || !POST_ISO_DATE_.test(jam.date) || jamFinished_(jam)) {
       return;
     }
     if (dateCount[jam.date] > 1) {
@@ -564,6 +565,7 @@ function removeSong_(request, spreadsheet, services) {
   }
 
   requireEditableJam_(spreadsheet, services, date);
+
   const sheet = spreadsheet.getSheetByName(date);
   if (!sheet) {
     throw notInSetlist_(songId, date);
@@ -924,6 +926,7 @@ function appendJamRow_(sheet, columns, jam, services) {
     [columns.venue, jam.venue],
     [columns.status, DRAFT_STATUS],
   ];
+  if (columns.finished !== undefined) wanted.push([columns.finished, 'NO']);
   wanted.forEach(function (item) { sheet.getRange(row, item[0] + 1).setNumberFormat(PLAIN_TEXT_FORMAT); });
   wanted.forEach(function (item) { sheet.getRange(row, item[0] + 1).setValue(item[1]); });
   services.flush();
@@ -1211,7 +1214,7 @@ function checkFutureSetlistWrite_(request, spreadsheet, services) {
 }
 
 /**
- * Throws unless `date` is on exactly one Jams row with a known estado and is today or later (the
+ * Throws unless `date` is on exactly one Jams row with a known estado and is unfinished (the
  * upcoming or a held-back jam). Unlike requireEditableJam_ it does not mind earlier future jams.
  * Returns `{ jam, jams, today }` (dates normalized through buildJams).
  */
@@ -1243,7 +1246,7 @@ function futureJamIn_(jams, date, today) {
   }
   const status = matches[0].status;
   const known = status === DRAFT_STATUS || status === CREATED_STATUS || status === PUBLISHED_STATUS;
-  if (!known || date < today) {
+  if (!known || jamFinished_(matches[0])) {
     throw new ContractError('jam_not_editable', 'The jam ' + date + ' is not a future jam');
   }
   return { jam: matches[0], jams: jams, today: today };
@@ -1918,11 +1921,10 @@ function futureJamsWithSong_(spreadsheet, services, id) {
   const jams = buildJams(range.getDisplayValues(), range.getValues(), function () { return null; }, function (value, pattern) {
     return Utilities.formatDate(value, timeZone, pattern);
   }).jams;
-  const today = todayIso_(spreadsheet, services);
   const dates = [];
   jams.forEach(function (jam) {
     const known = jam.status === DRAFT_STATUS || jam.status === CREATED_STATUS || jam.status === PUBLISHED_STATUS;
-    if (!known || jam.date === null || !POST_ISO_DATE_.test(jam.date) || jam.date < today) return;
+    if (!known || jam.date === null || !POST_ISO_DATE_.test(jam.date) || jamFinished_(jam)) return;
     const tab = spreadsheet.getSheetByName(jam.date);
     if (!tab) return;
     const tabRange = tab.getDataRange();
@@ -1975,7 +1977,7 @@ function isCalendarDate_(text) {
 
 /**
  * Throws unless `date` is on exactly one Jams row and that jam is the upcoming one: a known status,
- * not historical (today or later), and no other jam with a known status between today and it.
+ * unfinished, and no earlier unfinished jam with a known status.
  * Dates go through buildJams, so they are normalized as the reads normalize them; no jam tab is
  * opened here.
  */
@@ -1998,7 +2000,7 @@ function requireEditableJam_(spreadsheet, services, date) {
 
 /**
  * The decision of requireEditableJam_ over built jams: `date` is on exactly one row and that jam is the
- * upcoming one (a known estado, `today` or later, no other known-estado jam between today and it). Pure.
+ * upcoming one (a known estado, unfinished, no earlier unfinished known-estado jam). Pure.
  */
 function upcomingJamIn_(jams, date, today) {
   const matches = jams.filter(function (jam) {
@@ -2014,11 +2016,70 @@ function upcomingJamIn_(jams, date, today) {
     return jam.status === DRAFT_STATUS || jam.status === CREATED_STATUS || jam.status === PUBLISHED_STATUS;
   };
   const earlier = jams.some(function (jam) {
-    return known(jam) && jam.date !== null && POST_ISO_DATE_.test(jam.date) && jam.date >= today && jam.date < date;
+    return known(jam) && jam.date !== null && POST_ISO_DATE_.test(jam.date) && !jamFinished_(jam) && jam.date < date;
   });
-  if (!known(matches[0]) || date < today || earlier) {
+  if (!known(matches[0]) || jamFinished_(matches[0]) || earlier) {
     throw new ContractError('jam_not_editable', 'The jam ' + date + ' is not the upcoming jam');
   }
+}
+
+/** Explicit, idempotent completion of the current jam, guarded and locked by handlePost. */
+function finishJam_(request, spreadsheet, services) {
+  const date = request.date;
+  if (typeof date !== 'string' || !isCalendarDate_(date)) {
+    throw new ContractError('invalid_date', 'date must be a real YYYY-MM-DD date');
+  }
+  const jams = readAllJams_(spreadsheet).jams;
+  const matches = jams.filter(function (jam) { return jam.date === date; });
+  if (matches.length !== 1) {
+    throw new ContractError(matches.length ? 'duplicate_date' : 'unknown_jam', 'Expected one jam');
+  }
+  if (jamFinished_(matches[0])) return { ok: true, date: date, finished: true, changed: false };
+  requireEditableJam_(spreadsheet, services, date);
+  return writeJamCompletion_(spreadsheet, services, date, true);
+}
+
+/** Restore a finished jam only when there is no other current jam, including a hidden draft. */
+function restoreJam_(request, spreadsheet, services) {
+  const date = request.date;
+  if (typeof date !== 'string' || !isCalendarDate_(date)) {
+    throw new ContractError('invalid_date', 'date must be a real YYYY-MM-DD date');
+  }
+  const jams = readAllJams_(spreadsheet).jams;
+  const matches = jams.filter(function (jam) { return jam.date === date; });
+  if (matches.length !== 1) {
+    throw new ContractError(matches.length ? 'duplicate_date' : 'unknown_jam', 'Expected one jam');
+  }
+  const known = function (jam) { return JAM_STATUSES_WRITABLE_.indexOf(jam.status) !== -1; };
+  if (!known(matches[0]) || jams.some(function (jam) { return jam.date !== date && known(jam) && !jamFinished_(jam); })) {
+    throw new ContractError('jam_not_editable', 'Another current jam exists or the target status is invalid');
+  }
+  if (!jamFinished_(matches[0])) return { ok: true, date: date, finished: false, changed: false };
+  return writeJamCompletion_(spreadsheet, services, date, false);
+}
+
+function writeJamCompletion_(spreadsheet, services, date, finished) {
+  const sheet = spreadsheet.getSheetByName(JAMS_TAB);
+  const rows = sheet.getDataRange().getDisplayValues();
+  const columns = mapColumns(JAMS_TAB, JAMS_FIELDS, rows[0]);
+  const target = findJamRow_(sheet, columns, date, spreadsheet);
+  let column = columns.finished;
+  if (column === undefined) {
+    column = rows[0].length;
+    sheet.insertColumnAfter(column);
+    const header = sheet.getRange(1, column + 1);
+    header.setNumberFormat('@');
+    header.setValue('finalizada');
+    services.flush();
+    if (header.getDisplayValues()[0][0] !== 'finalizada') throw new Error('Completion header did not read back');
+  }
+  const cell = sheet.getRange(target.row, column + 1);
+  cell.setNumberFormat('@');
+  const marker = finished ? 'SI' : 'NO';
+  cell.setValue(marker);
+  services.flush();
+  if (cell.getDisplayValues()[0][0] !== marker) throw new Error('Completion did not read back');
+  return { ok: true, date: date, finished: finished, changed: true };
 }
 
 /**

@@ -1,5 +1,22 @@
 [
   {
+    "id": "vintage-musician-launcher",
+    "area": "branding",
+    "title": "Recreate launcher from vintage blues musician reference",
+    "user_visible_behavior": "The launcher shows the supplied vintage musician, guitar and microphone in the musician-mode indigo, off-white and sand palette.",
+    "depends_on": [],
+    "status": "in_progress",
+    "verification": [
+      "Inspect artwork and legacy rendition; verify adaptive safe circle and all density dimensions",
+      "Build the debug APK and run the standard startup gate"
+    ],
+    "evidence": [
+      "3 December 2026: built-in image generation using Vintage Blues Musician Icon.png. Source and exact prompt in docs/design/launcher/. Updated adaptive foreground and all ten legacy icons.",
+      "Adaptive 1024px, opaque radius 307.35px, zero pixels outside safe circle; ten legacy sizes verified; 192px round icon visually inspected. :app:assembleDebug passed.",
+      "Initial CI=true ./init.sh failed before icon changes in existing manual jam completion work: core:data Detekt (5 issues), DefaultJamsRepositoryTest (1 failure), Konsist FinishJamControl dp literal (1 failure). Full gate not passing. No device installation or independent validation."
+    ]
+  },
+  {
     "id": "gradle-kotlin-compose-baseline",
     "area": "bootstrap",
     "title": "Convert the scaffold to a Kotlin + Compose baseline",
@@ -2284,6 +2301,33 @@
       "NextJamMusicianFilterTest 8 passed: exclusive/disjoint results, selection restoration, clear isolation, empty roster and mapper masking. NextJamFilterTest 9 passed; full next-jam suite 260 tests, 0 failures/errors, including played and drag coverage. Replaced old combined-filter test expectations as requested.",
       "ktlintFormat then CI=true ./init.sh exit 0 on 14 November 2026, konsist/detekt/ktlint wired, Baseline OK. Extracted filter state to satisfy Detekt method length and complexity; no verification rule changes. DESIGN.md, architecture skill and PROGRESS.md updated.",
       "Not run: device visual, large-font/landscape, TalkBack and saved-state smoke. Awaiting independent validation; not accepted. Earlier changes retained; no commit."
+    ]
+  },
+  {
+    "id": "admin-finish-jam",
+    "area": "feature-setlist",
+    "title": "Keep the current jam active until the admin explicitly finishes it",
+    "user_visible_behavior": "The principal tab keeps the earliest unfinished jam current across midnight and later days. An admin confirms Finalizar jam to archive it and promote the next unfinished jam. Publication visibility remains independent of completion. When no unfinished jam exists, the admin can confirm Marcar como actual on a previous jam to reactivate it without changing its date, list or publication.",
+    "depends_on": [],
+    "status": "passing",
+    "verification": [
+      "Current jam and its editable setlist survive midnight and later dates without admin completion",
+      "Only an authenticated server-confirmed completion archives a jam and promotes the next unfinished one",
+      "Failures preserve the current jam; musician publication visibility remains intact",
+      "Existing historical data and local cache migrate without resurrecting historical jams",
+      "Backend Node tests and CI=true ./init.sh pass with konsist, detekt and ktlint wired",
+      "Reactivation is admin-only and allowed only with no other unfinished jam, including drafts; confirmed echo restores the complete lineup and failures preserve archive state"
+    ],
+    "evidence": [
+      "3 December 2026: organizer confirmed every date strictly before 2026-12-03 is finished, and 2026-12-06 stays current until manually finished. No moving date cutoff.",
+      "Implemented independent Jam.finished marker, Room v4 in-place migration from v3, fixed legacy response fallback, admin confirmation on principal tab and queued finishJam repository/server mutation with auth, locking, read-back and idempotency. Setlist/admin-read/catalog guards use completion too.",
+      "node --test backend/apps-script/test/*.test.js passed 273/273, including late editing, manual completion, next-jam promotion, preserved publication/list, fixed legacy Sheet migration, rejected targets, idempotency and failed read-back.",
+      "Final CI=true ./init.sh exit 0 with konsist/detekt/ktlint wired, Baseline OK. Debug suites: core:model 63, core:data 355, next-jam 263, all passing. New SQLite migration, transport/cache failure and Molecule confirmation/gating tests passed. No verification rules changed.",
+      "Domain/API/Sheet/access/design/build/glossary/architecture and deployment docs updated; D-33 records the requested lifecycle amendment. No production deploy, device smoke, independent validation or commit. Status is passing, not accepted. Deploy Jams.js and Post.js using backend/apps-script/README.md.",
+      "Supporting baseline repair only: InfoPresenterTest expected order updated to the existing presenter order; all 22 Info tests passed.",
+      "3 December follow-up: added guarded/locked restoreJam and Marcar como actual on admin archive rows only when no current/held-back jam exists. Preserves date/list/publication, confirms once, disables other rows while sending, rejects concurrent/hidden-current conflicts and stale callbacks. No new schema/module/dependency.",
+      "Follow-up final CI=true ./init.sh exit 0, konsist/detekt/ktlint wired, Baseline OK. Backend 275/275; debug core:data 356 and past-jams 108 tests, zero failures/errors. Three new Molecule tests and confirmed cache/open-slot restoration passed. Docs and D-33 updated. Not deployed, device-smoked, independently accepted or committed.",
+      "3 December visual follow-up: Finalizar jam is a filled Material Button spanning the content width, with surfaceRaised/text and shapes.md; disabled surface/textMuted. Confirmation/write behavior unchanged. Baseline and final CI=true ./init.sh exit 0 with all tools wired; ktlintFormat passed. Design docs updated; no device visual smoke or commit."
     ]
   }
 ]

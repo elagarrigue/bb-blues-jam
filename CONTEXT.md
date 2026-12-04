@@ -8,7 +8,7 @@ copy is in Rioplatense Spanish and is not governed by this file.
 
 ### Jam
 A single monthly blues session at a venue, on a specific date. The unit everything else hangs off.
-A Jam is upcoming (at most one at a time), held back ("en espera", a later future jam) or past. Not to be confused with the event series
+The earliest unfinished Jam is upcoming (at most one at a time), even after its scheduled date until the admin finishes it. Later unfinished jams are held back ("en espera", a later future jam) or past. Not to be confused with the event series
 as a whole, which is called the BB Blues Jam.
 
 ### Setlist

@@ -179,6 +179,7 @@ Every jam has exactly these keys, in this order:
 | `status` | `estado` | trimmed display text or `null`, Sheet vocabulary (`BORRADOR`, `PUBLICADA`); the mapper owns the enum |
 | `setlist` | the tab named `date` | an array of setlist rows, or `null` (withheld or broken) |
 | `setlistError` | none | `null`, or `{"code","message"}` (below); always `null` for a withheld jam |
+| `finished` | `finalizada` | boolean completion marker; independent of publication; missing/empty Sheet cells use the fixed date boundary `2026-12-03` |
 
 `setlist` is an array only when `status` is `PUBLICADA` and `setlistError` is `null`. An empty
 array is a published jam whose tab has its headers and no rows. Required `Jams` headers: `fecha`,
@@ -930,3 +931,29 @@ with `buildCatalog` and deletes it. It never opens `Catalogo`. Do not run `creat
 hand against the real Sheet. Client side, `CatalogEditRepository` (`:core:data`, `catalog/edit`) sends them through
 `AdminWriter`, mirrors Room only from a valid `song` echo and then refreshes the catalog; `unknown_action` is
 `ScriptOutdated` (migration guide `docs/migrations/admin-catalog-tab-script-update.md`).
+
+## Explicit jam completion (3 December 2026)
+
+`POST finishJam { passphrase, date }` is an authenticated write under the same script lock as
+setlist edits. It accepts a real ISO date on exactly one Jams row, and only the current (earliest
+unfinished, known-status) jam. A completed jam is an idempotent success, even after another jam
+becomes current. Invalid, unknown, duplicate and non-current targets are rejected before writing.
+The action creates the optional `finalizada` column if absent, writes plain-text `SI`, flushes and
+reads it back. Reply: `{schemaVersion:1, ok:true, date, finished:true, changed:boolean}`.
+No publication status, song, key or musician assignment is changed. The app mirrors only a matching
+confirmed echo, then refreshes. Unknown-action/older-script and failed responses never archive locally.
+`POST restoreJam { passphrase, date }` reopens a finished jam only when no other unfinished
+known-status jam exists, including hidden drafts. It uses the same authentication, script lock,
+completion writer and read-back, writes `finalizada=NO`, and returns the same echo with
+`finished:false`. A retry for the already-current target succeeds without another write. Invalid,
+unknown or duplicate dates are refused, and a different current jam is `jam_not_editable`.
+Reactivation preserves the date, publication status, list, assignments and played flags.
+
+GET and `readJams` append `finished: boolean` to every jam. Completion never depends on today's date.
+Legacy Sheet rows and responses without a marker use the fixed approved boundary: strictly before
+`2026-12-03` is finished, on or after it is unfinished. An explicit `NO`/false overrides that boundary.
+The December 6 jam stays current indefinitely until explicitly finished. Admin draft reads,
+setlist-edit guards and catalog deletion protection use completion too, so editing remains available
+after midnight. Creation/new date validation still forbids scheduling a new event in the past.
+`schemaVersion=1` and `jamStatuses=3` remain: older apps ignore the new field but still partition
+by date, so the Android app must also be updated to use the new behavior.

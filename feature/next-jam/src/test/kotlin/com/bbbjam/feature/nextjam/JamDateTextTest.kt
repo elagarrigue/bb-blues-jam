@@ -64,9 +64,10 @@ class JamDateTextTest {
     }
 
     @Test
-    fun `a jam already behind today clamps to its own date`() {
-        assertEquals(tonight, timeRemaining(jamDate.plusDays(1), jamDate, nine))
-        assertEquals(today, timeRemaining(jamDate.plusDays(1), jamDate, LocalTime.of(12, 0)))
+    fun `an unfinished jam behind today is still the current jam`() {
+        val current = UiText.res(R.string.next_jam_current)
+        assertEquals(current, timeRemaining(jamDate.plusDays(1), jamDate, nine))
+        assertEquals(current, timeRemaining(jamDate.plusDays(1), jamDate, LocalTime.of(12, 0)))
     }
 
     @Test

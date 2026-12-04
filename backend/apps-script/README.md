@@ -1,5 +1,22 @@
 # Apps Script backend
 
+## Deploy manual jam completion (3 December 2026)
+
+Update **both** `src/Jams.js` and `src/Post.js` in the Apps Script project and redeploy the existing
+web app (same URL). The Android update is also required. No manual Sheet migration is needed:
+the new GET/readJams returns `finished` for each row using the fixed legacy cutoff `2026-12-03`.
+All earlier jams remain archived; December 6 remains current. `finishJam` adds the optional
+`finalizada` column on its first write and confirms `SI` by read-back. Publication stays unchanged.
+A missing action on an old deployment leaves the app's current jam unchanged and displays a failure.
+To verify deployment, read the jams response and check `finished: false` on December 6 and
+`finished: true` on older dates. Do not finish the real jam merely to test deployment.
+
+The same update includes `restoreJam`: when no current jam exists, the admin can confirm
+`Marcar como actual` below a previous jam in Jams. The server rechecks under its lock and writes
+`finalizada=NO`; another unfinished jam, including a draft, blocks reactivation. Redeploy Post.js
+with this action as well. Do not reactivate a real historical jam merely to test deployment.
+
+
 The only code that touches the Google Sheet. It runs on Google's servers as a web app bound to the
 Sheet; the Android app calls its `/exec` URL. The contract it serves is
 [`docs/apps-script-api.md`](../../docs/apps-script-api.md); the Sheet it reads is

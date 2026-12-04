@@ -18,7 +18,7 @@ import org.koin.dsl.module
  * `song-detail-replaces-row-expansion` (it was `:feature:song-detail`).
  */
 val nextJamModule = module {
-    factory { NextJamSetlistWrites(get(), get(), get()) }
+    factory { NextJamSetlistWrites(get(), get(), get(), get()) }
     factory { SongOverlaySources(get(), get(), get(), get(), get(), get()) }
     factory { NextJamPresenter(get(), get(), get(), get(), get(), get()) }
     factory { AddSongPresenter(get(), get(), get()) }

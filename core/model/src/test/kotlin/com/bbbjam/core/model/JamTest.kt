@@ -55,12 +55,12 @@ class JamTest {
     }
 
     @Test
-    fun `a jam is historical only after its date`() {
+    fun `a jam is historical only when the admin finishes it`() {
         val jam = jam(JamStatus.PUBLISHED, Setlist.Available(emptyList()))
 
-        assertTrue(jam.isHistorical(today = LocalDate.of(2026, 7, 26)))
-        assertFalse(jam.isHistorical(today = LocalDate.of(2026, 7, 25)))
-        assertFalse(jam.isHistorical(today = LocalDate.of(2026, 7, 24)))
+        assertFalse(jam.isHistorical())
+        assertTrue(jam.copy(finished = true).isHistorical())
+        assertFalse(jam.copy(date = LocalDate.of(2026, 12, 6)).isHistorical())
     }
 
     @Test

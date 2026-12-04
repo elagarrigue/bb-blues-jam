@@ -17,7 +17,8 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * One jam of `GET ?resource=jams`, exactly as the contract sends it (`docs/apps-script-api.md`,
  * Jam): every key present, each value a trimmed string or null. No defaults, so a missing key fails
- * the whole response: that is a script bug, not admin data. Interpreting the values is
+ * the whole response: that is a script bug, not admin data. The additive boolean [finished] alone
+ * defaults to the fixed rollout boundary for legacy responses, never today's date. Interpreting values is
  * [com.bbbjam.core.data.jams.JamsMapper]'s job.
  */
 @Serializable
@@ -28,6 +29,7 @@ internal data class JamDto(
     val status: String?,
     val setlist: List<SetlistRowDto>?,
     val setlistError: SetlistErrorDto?,
+    val finished: Boolean = date != null && date < "2026-12-03",
 )
 
 /** One row of a jam tab (`docs/apps-script-api.md`, Setlist row). */

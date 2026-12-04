@@ -24,6 +24,21 @@ var DRAFT_STATUS = 'BORRADOR';
 /** A jam whose date, time and venue musicians see but not its list (D-26). */
 var CREATED_STATUS = 'CREADA';
 
+// One-time legacy history boundary approved on 3 December 2026. Never use today's date here.
+var COMPLETION_CUTOFF_ = '2026-12-03';
+
+function jamFinished_(jam) {
+  return typeof jam.finished === 'boolean' ? jam.finished : jam.date !== null && jam.date < COMPLETION_CUTOFF_;
+}
+
+function completionCell_(value, date) {
+  const text = textCell(value);
+  if (text === null) return jamFinished_({ date: date });
+  if (text === 'SI') return true;
+  if (text === 'NO') return false;
+  throw new ContractError('invalid_completion', 'finalizada must be SI or NO');
+}
+
 /** The only statuses the anonymous GET serves (D-26). Anything else, a typo included, is omitted. */
 var MUSICIAN_STATUSES_ = [CREATED_STATUS, PUBLISHED_STATUS];
 
@@ -68,6 +83,7 @@ var JAMS_FIELDS = [
   { header: 'hora', field: 'startTime', required: true },
   { header: 'lugar', field: 'venue', required: true },
   { header: 'estado', field: 'status', required: true },
+  { header: 'finalizada', field: 'finished', required: false },
 ];
 
 /** Jam tab header to setlist row field, in response order. `integer` columns use the raw value. */
@@ -214,6 +230,7 @@ function buildJams(jamsDisplay, jamsRaw, readTab, formatDate) {
       setlist: null,
       setlistError: null,
     };
+    jam.finished = completionCell_(displayRow[columns.finished], jam.date);
     if (jam.date !== null || jam.startTime !== null || jam.venue !== null || jam.status !== null) {
       jams.push(jam);
     }
@@ -260,5 +277,5 @@ function setlistError_(code, message) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { JAMS_TAB, PUBLISHED_STATUS, DRAFT_STATUS, CREATED_STATUS, MUSICIAN_STATUSES_, musicianJams_, requireJamStatuses_, presentStatuses_, JAMS_FIELDS, SETLIST_FIELDS, NOT_IN_LINEUP_, LEGACY_SLOT_KEYS_, withLegacySlotKeys_, SLOT_FIELDS, EXTRA_FIELD, PLAYED_FIELD, isPlayedText_, buildSetlist, buildJams };
+  module.exports = { jamFinished_, JAMS_TAB, PUBLISHED_STATUS, DRAFT_STATUS, CREATED_STATUS, MUSICIAN_STATUSES_, musicianJams_, requireJamStatuses_, presentStatuses_, JAMS_FIELDS, SETLIST_FIELDS, NOT_IN_LINEUP_, LEGACY_SLOT_KEYS_, withLegacySlotKeys_, SLOT_FIELDS, EXTRA_FIELD, PLAYED_FIELD, isPlayedText_, buildSetlist, buildJams };
 }

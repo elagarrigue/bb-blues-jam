@@ -6,10 +6,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * Where "today" comes from for jams: the [clock]'s instant in [zone], bound to
- * [BUENOS_AIRES] (user approval P7). Not the device zone and not UTC: with UTC a 21:00 jam would
- * turn historical at 21:00 local time on its own night. A jam is historical from 00:00 of the next
- * day in Buenos Aires ([com.bbbjam.core.model.Jam.isHistorical]).
+ * The Buenos Aires clock for date labels, refresh windows and scheduling validation (P7).
+ * Completion is explicit and does not depend on this clock.
  */
 class JamCalendar(private val clock: Clock, val zone: ZoneId) {
     /** The current instant. */

@@ -5,8 +5,8 @@ import com.bbbjam.core.model.Jam
 import com.bbbjam.core.model.JamStatus
 
 /**
- * The cached jams as a reader sees them on [JamCalendar.today]: [upcoming] is the earliest jam that
- * is not historical, or null; later future jams are in [heldBack], in date order, and are not shown
+ * The cached jams as a reader sees them: [upcoming] is the earliest unfinished jam,
+ * or null; later unfinished jams are in [heldBack], in date order, and are not shown
  * (user approval P5). [past] holds the historical jams, newest first, and an available past setlist
  * keeps only filled slots, because an empty cell in a past jam means "not recorded", never "open"
  * (P6). Titles and artists come from the catalog when the song is in it, from the tab's copy

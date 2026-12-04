@@ -94,7 +94,7 @@ passphrase guard:
   found by its trimmed `id`. The `id` and every other cell stay. Editing a title never rewrites the copies in jam tabs
   (they are a fallback only) and editing `tono_default` never changes a jam's `tono` (D-08).
 - **Delete** (`deleteSong`) removes the row, and is refused (`song_in_future_jam`) while any `Jams` row with a known
-  `estado` dated today or later (the upcoming jam and every held-back jam) has a row with that `id_tema` in its tab.
+  `estado` and not finished (the upcoming jam and every held-back jam) has a row with that `id_tema` in its tab.
 - **The id is a slug**, from `titulo`: NFD, accents dropped (U+0300 to U+036F), lowercase, every run of characters outside
   `[a-z0-9]` one `-`, hyphens trimmed (`Café Madrid` is `cafe-madrid`, `Ñandú` is `nandu`, `7/4` is `7-4`). If taken, the
   id is `slug(titulo)-slug(artista)`, and if that is taken too, that plus `-2`, `-3`, ... (the smallest free). **Taken** is
@@ -113,12 +113,18 @@ passphrase guard:
 | `hora` | `startTime` | yes | `HH:MM`, 24 hours |
 | `lugar` | `venue` | yes | Free text |
 | `estado` | `status` | yes | `BORRADOR` → `DRAFT` (hidden from musicians), `CREADA` → `CREATED` (date only), `PUBLICADA` → `PUBLISHED` (D-26) |
+| `finalizada` | `finished` | no | `SI` or `NO`; empty/missing uses the fixed `2026-12-03` legacy boundary |
 | — | `setlist` | — | Derived: the rows of the tab named `fecha`, sorted by `posicion` (see **Mapper rules** for withheld and unavailable setlists) |
 
-A jam is historical when `fecha` is before today; on its own date a jam is not historical, and there
-is no archived status (domain model, `Jam.isHistorical`). Today is the date in Buenos Aires. At
-most one jam may be non-historical, that is, have a `fecha` of today or later; when several are, the
-app shows the earliest and holds the others back (**Mapper rules**).
+`finalizada` is an optional column, independent of `estado`: exactly `SI` means finished and
+`NO` means unfinished. Empty cells or a missing column use a **fixed** legacy boundary:
+`fecha < 2026-12-03` means finished, all later dates remain unfinished. Other nonempty markers
+are rejected (`invalid_completion`). This is a one-time migration rule, never a comparison with today.
+The earliest unfinished jam is current, even after its scheduled date; later unfinished jams wait.
+The authenticated `finishJam` action creates the column if needed and writes `SI` only for the
+current jam. `restoreJam` writes `NO` for a finished jam only when there is no other unfinished jam.
+Newly created rows write `NO` when the column exists. Finishing or restoring leaves `estado`, the
+setlist and assignments intact. The December 6 jam therefore remains current until the admin finishes it.
 
 `startTime` is a precision over `docs/domain-model.md`, which has only `date`: the jam poster
 carries a time, and the header of the next-jam screen needs it.

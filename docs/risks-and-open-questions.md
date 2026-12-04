@@ -552,3 +552,20 @@ Presence discovery still heartbeats every 30 seconds and holders expire after 12
 one-second polling follows those answers. An Unknown presence answer keeps the last known state. A failed refresh
 keeps cached data, with no new staleness UI on the detail. On leaving, no further poll starts; the shared repository's
 already-started request can finish in DataScope. Two-device latency/load and visual checks remain unmeasured.
+
+
+## Manual jam completion rollout (3 December 2026)
+
+The local app/backend implementation passes verification, but the real Apps Script deployment has
+not been updated in this session. Both Jams.js and Post.js must be copied and the existing web app
+redeployed; the Android update is required too. Older Android builds still partition by calendar
+date. A new app against an older server keeps the current jam using the fixed legacy cutoff, but
+finishJam is unavailable and old server write guards may reject editing after its date until deploy.
+The approved boundary is strictly before 2026-12-03, never the date of deployment/install. December
+6 remains current. Do not finalize the real jam for a deployment smoke test. Physical-device UI,
+TalkBack/large-font confirmation and two-device refresh smoke remain unverified.
+
+
+The completion follow-up also requires the new Post.js restoreJam action. It can reactivate a
+previous jam only if no other unfinished jam exists; hidden drafts count too. Old deployments
+without the action refuse it without changing the cache. No production reactivation was performed.
